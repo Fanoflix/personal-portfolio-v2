@@ -1,16 +1,16 @@
 import { $$ } from "../dom";
 
 export const LOOK = {
-  hatch: 51,
-  rough: 14,
-  loose: 100,
+  hatch: 38,
+  rough: 5,
+  loose: 60,
   glow: 100,
-  speed: 160,
-  fog: 50,
-  spread: 0,
+  speed: 165,
+  fog: 62,
+  spread: 17,
   below: 0,
   water: 0,
-  light: "#b3e0ff",
+  light: "#b3ccff",
   long: 116,
   bold: 2.5,
   jag: 65,
