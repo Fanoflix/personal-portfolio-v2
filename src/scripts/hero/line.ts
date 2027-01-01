@@ -19,7 +19,7 @@ import { Layer } from "./layer";
 import { LOOK, type Look } from "./look";
 import { ridgePath } from "./ridge";
 import { between, pathOf, spread } from "./shape";
-import { smash, smashTime } from "./smash";
+import { bladeFor, blowOf, smash, smashTime } from "./smash";
 import { Threads } from "./threads";
 
 export interface Horizon {
@@ -36,7 +36,7 @@ export interface Horizon {
 interface Hooks {
   open: (opened: number, lit: number) => void;
   fog: (isThere: boolean) => void;
-  strike: (x: number, force: number) => void;
+  strike: (force: number) => void;
   shift: (horizon: Horizon) => void;
   start: () => void;
   ready: () => void;
@@ -78,6 +78,7 @@ export class HorizonLine {
   private isOpening = false;
   private isReturning = false;
   private isStruck = false;
+  private streak = "";
   private sway: Loop;
 
   constructor(
@@ -206,6 +207,7 @@ export class HorizonLine {
       this.hooks.ready();
     }
     if (this.isReturning) {
+      this.streak = "";
       this.layers.forEach((layer) => layer.calm());
       this.root.style.translate = "";
     }
@@ -265,10 +267,12 @@ export class HorizonLine {
   private comeBack(drawing: Layer, sword: Layer) {
     const { look } = this;
     const { ground } = this.horizon;
-    const length = smashTime(drawing.drawing!, look);
-    let before = 0;
     sword.calm();
     sword.raise();
+    const scene = { sword, drawing, ground, look };
+    const blow = blowOf(scene);
+    const length = smashTime(blow, look);
+    let before = 0;
     this.threads.clear();
     this.isReturning = true;
     this.isStruck = false;
@@ -277,7 +281,7 @@ export class HorizonLine {
       const gap = clamp((at - before) / 1000, 0, LONGEST_GAP);
       before = at;
       this.quake((at - look.fadeTime) / 1000);
-      smash({ sword, drawing, ground, look }, at, gap);
+      this.streak = smash(scene, blow, at, gap);
       this.reshape();
       if (share === 1) {
         this.settle();
@@ -287,6 +291,7 @@ export class HorizonLine {
 
   private settle() {
     this.isReturning = false;
+    this.streak = "";
     const { now, past, ground } = this.horizon;
     past?.clear();
     now.calm();
@@ -303,7 +308,8 @@ export class HorizonLine {
     this.reshape();
     this.sway.wake();
     if (!isPlanted) {
-      whenIdle(() => void wreck());
+      const blade = bladeFor(now, ground, this.look);
+      whenIdle(() => void wreck(blade));
     }
   }
 
@@ -351,7 +357,7 @@ export class HorizonLine {
     }
     if (!this.isStruck) {
       this.isStruck = true;
-      this.hooks.strike(ground.x, force);
+      this.hooks.strike(force);
       this.horizon.now.chain?.knock();
     }
     const { shake } = this.look;
@@ -441,7 +447,7 @@ export class HorizonLine {
     );
     this.burst.setAttribute(
       "d",
-      burstOf(ground, base, this.horizon.now.scale, this.look),
+      burstOf(ground, base, this.horizon.now.scale, this.look) + this.streak,
     );
     this.widen();
     this.hooks.shift(this.horizon);

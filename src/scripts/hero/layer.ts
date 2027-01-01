@@ -1,7 +1,7 @@
 import { $ } from "../dom";
 import type { Drawing, Picture } from "./drawings";
 import { shadowOf } from "./lettering";
-import { type Bit, type Place, put } from "./wreck";
+import { type Bit, put } from "./wreck";
 
 interface Pose {
   x: number;
@@ -108,8 +108,7 @@ export class Layer {
     this.group.parentElement!.append(this.group);
   }
 
-  break(placeOf: (bit: Bit, index: number) => Place | null) {
-    const bits = this.drawing!.wreck();
+  break(bits: Bit[], placeOf: (bit: Bit, index: number) => DOMMatrix | null) {
     if (!this.wreck.childElementCount) {
       this.wreck.replaceChildren(...bits.map(({ node }) => node));
     }

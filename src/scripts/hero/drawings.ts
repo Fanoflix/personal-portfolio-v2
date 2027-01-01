@@ -8,6 +8,7 @@ import { FADE_STEPS, fadeAt, frayed, readRuns } from "./fray";
 import { lettered, type Row } from "./lettering";
 import { type Line, linesOf } from "./lines";
 import type { Look } from "./look";
+import { type Blade, slice } from "./slice";
 import { make } from "./svg";
 import { type Bit, type Scraps, wreckOf } from "./wreck";
 
@@ -114,7 +115,8 @@ export interface Drawing extends Pick<
   sign: Sign | null;
   chain: Chain | null;
   lines: Line[];
-  wreck: () => Bit[];
+  cut?: number;
+  wreck: (blade: Blade) => Bit[];
   shape: string;
   figure: SVGGElement;
   writing: SVGGElement;
@@ -429,8 +431,21 @@ function build(data: DrawingData, name: string, scraps?: Scraps): Drawing {
   const lines = linesOf([...contours, ...letters]);
   let bits: Bit[] | null = null;
   let engraved: Mark[] = [];
-  const wreck = () =>
-    (bits ??= scraps ? wreckOf(scraps, engraved, inkOf.style) : []);
+  let slicedAt = "";
+  const wreck = (blade: Blade) => {
+    const key = `${blade.x.toFixed()} ${blade.slope.toFixed(2)}`;
+    if (!bits || key !== slicedAt) {
+      slicedAt = key;
+      bits = scraps
+        ? wreckOf(
+            { ...scraps, pieces: slice(scraps.pieces, blade) },
+            engraved,
+            inkOf.style,
+          )
+        : [];
+    }
+    return bits;
+  };
   const wholes: string[] = [];
   let dressed = "";
   const dress = (look: Look) => {
@@ -609,6 +624,7 @@ function build(data: DrawingData, name: string, scraps?: Scraps): Drawing {
           )
         : null,
     lines,
+    cut: scraps?.cut,
     wreck,
     shape: bodiesOf(data).join(""),
     figure,

@@ -56,7 +56,7 @@ function ownersOf(bodies: string[], [left, top, right, bottom]: Box) {
   };
 }
 
-function strokesOf(path: string): Point[][] {
+export function strokesOf(path: string): Point[][] {
   return path
     .split("M")
     .slice(1)
@@ -86,7 +86,7 @@ function stepped(points: Point[]) {
   });
 }
 
-const write = (points: Point[]) =>
+export const write = (points: Point[]) =>
   `M${points.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join("L")}`;
 
 const rounded = (value: number, step: number) =>

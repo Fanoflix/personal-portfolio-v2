@@ -90,7 +90,14 @@ const SECTIONS = [
     show: "home",
     plays: "back",
     controls: [
-      share("breakApart", "Bursts apart", 300),
+      choice("cut", [
+        ["slash", "Slash"],
+        ["shock", "Shock"],
+      ]),
+      { name: "slant", label: "Slash angle", min: 10, max: 60, unit: "°" },
+      share("tails", "Tail lines", 200),
+      share("breakCut", "Big crack", 300),
+      share("breakApart", "Small cracks", 300),
       { name: "breakFall", label: "Falls at", min: 40, max: 250, unit: "%" },
       share("breakTip", "Tips over", 250),
       share("breakPush", "Thrown aside", 300),

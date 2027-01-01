@@ -20,7 +20,7 @@ const line = new HorizonLine(root, $(".hero-text", root), rest, {
     flare?.open(lit);
   },
   fog: (isThere) => flare?.fog(isThere),
-  strike: (x, force) => flare?.strike(x, force),
+  strike: (force) => flare?.strike(force),
   shift({ ground, middle }) {
     sky?.draw();
     guide.follow(ground, middle);

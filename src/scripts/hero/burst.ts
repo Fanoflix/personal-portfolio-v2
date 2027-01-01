@@ -36,6 +36,10 @@ const KINDS: Kind[] = [
   },
 ];
 
+const SLASH_LASTS = 130;
+const SLASH_WIDTH = 5.5;
+const SLASH_STEP = 9;
+
 const spot = ([x, y]: Point) => `${x.toFixed(1)} ${y.toFixed(1)}`;
 
 function dash(
@@ -83,4 +87,33 @@ export function burstOf(
       dash(kind, ground, base, scale, group * 100 + i),
     ),
   ).join("");
+}
+
+export function slashOf(
+  since: number,
+  climbs: number,
+  [x, y]: Point,
+  slope: number,
+  high: number,
+) {
+  const gone = (since - climbs) / SLASH_LASTS;
+  if (since <= 0 || gone >= 1) {
+    return "";
+  }
+  const at = (share: number, side: number): Point => [
+    x + high * share * slope + side,
+    y - high * share + side * slope,
+  ];
+  const faded = Math.max(0, gone);
+  const top = climbs ? clamp(since / climbs, 0, 1) : 1 - faded ** 2;
+  const half = (SLASH_WIDTH * (1 - faded)) / 2;
+  const count = Math.ceil((high * top) / SLASH_STEP);
+  const edge = (way: number) =>
+    Array.from({ length: count + 1 }, (_, i) => {
+      const full = Math.sin(Math.PI * (i / count) ** 0.6);
+      const sway = Math.sin(i * 0.8) * 1.3 + (chance(i * 0.77) - 0.5) * 2.4;
+      const torn = 0.25 + 1.1 * chance(i * 1.9 + way);
+      return at((top * i) / count, sway + way * half * full * torn);
+    });
+  return `M${[...edge(1), ...edge(-1).reverse()].map(spot).join("L")}Z`;
 }

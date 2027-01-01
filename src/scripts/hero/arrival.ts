@@ -1,4 +1,5 @@
 import { clamp, mix } from "../dom";
+import { expoOut, smooth } from "../motion";
 import type { Point } from "./drawings";
 import { chance } from "./fray";
 import { giving } from "./ground";
@@ -7,14 +8,23 @@ import type { Look } from "./look";
 
 const ABOVE = 24;
 export const IMPACT_TIME = 860;
-const TRAILS = 11;
 const TRAIL_GAP = 7;
-const TRAIL_LAG = [50, 150];
 const QUIVER_TURNS = 12;
+const RIGHTS_ITSELF = 0.055;
+const TRAILS = 6;
+const TRAIL_LAG = [25, 90];
+const TRAIL_STEP = 8;
+const TRAIL_RUN = 6;
+const TRAIL_GAPS = 0.34;
+const TRAIL_SWAY = 2;
+const TRAIL_JITTER = 3.4;
 const QUIVER_CALMS = 0.12;
 const RUBBLE = 22;
 const RUBBLE_SEED = 5;
 const GRAVITY = 1500;
+const BURSTS = 0.1;
+const BURIED = 4;
+const CLEAR = 3;
 
 const spot = ([x, y]: Point) => `${x.toFixed(1)} ${y.toFixed(1)}`;
 
@@ -26,42 +36,79 @@ export const arrivalTime = (look: Look) =>
   landingTime(look) +
   Math.max(look.holdTime + look.gleamTime, IMPACT_TIME / paceOf(look));
 
-function trails(layer: Layer, offset: (ago: number) => number) {
-  const { outline, lean, high } = layer.drawing!;
+const degrees = (slope: number) => (Math.atan(slope) * 180) / Math.PI;
+
+interface Path {
+  slope: number;
+  tilt: number;
+  offset: (ago: number) => number;
+}
+
+function topAt(outline: Point[], high: number, x: number) {
+  const tops = outline
+    .slice(1)
+    .flatMap(([right, y], i) =>
+      Math.min(right, outline[i][0]) <= x && Math.max(right, outline[i][0]) >= x
+        ? [Math.min(y, outline[i][1])]
+        : [],
+    );
+  return Math.min(-high * 0.3, ...tops) - TRAIL_GAP;
+}
+
+function trails(layer: Layer, path: Path, look: Look) {
+  const { slope, tilt, offset } = path;
+  const { outline, high } = layer.drawing!;
+  const { footing } = layer;
   const from = Math.min(...outline.map(([x]) => x));
   const to = Math.max(...outline.map(([x]) => x));
-  return Array.from({ length: TRAILS }, (_, i) => {
-    const x = mix(from, to, (i + chance(i + 0.4) * 0.8) / TRAILS);
-    const tops = outline
-      .slice(1)
-      .flatMap(([right, y], j) =>
-        Math.min(right, outline[j][0]) <= x &&
-        Math.max(right, outline[j][0]) >= x
-          ? [Math.min(y, outline[j][1])]
-          : [],
-      );
-    const top = Math.min(-high * 0.3, ...tops) - TRAIL_GAP;
-    const start = offset(0);
-    const end = offset(mix(TRAIL_LAG[0], TRAIL_LAG[1], chance(i + 0.9)));
-    if (end - start < 2) {
-      return "";
+  const cos = Math.cos((tilt * Math.PI) / 180);
+  const sin = Math.sin((tilt * Math.PI) / 180);
+  const count = Math.round((TRAILS * look.tails) / 100);
+  return Array.from({ length: count }, (_, i) => {
+    const pick = (salt: number) => chance(i * 5.3 + salt);
+    const x = mix(from, to, (i + 0.1 + pick(0.4) * 0.8) / count);
+    const top = topAt(outline, high, x);
+    const footX = footing + (x - footing) * cos - top * sin;
+    const footY = (x - footing) * sin + top * cos;
+    const end = offset(mix(TRAIL_LAG[0], TRAIL_LAG[1], pick(0.9)));
+    const first = Math.ceil((offset(0) + pick(0.2) * 40) / TRAIL_STEP);
+    const last = Math.floor(end / TRAIL_STEP);
+    const runs: Point[][] = [[]];
+    for (let k = first; k <= last; k++) {
+      if (pick(Math.floor(k / TRAIL_RUN) * 0.37 + 2) < TRAIL_GAPS) {
+        runs.push([]);
+        continue;
+      }
+      const sway = Math.sin(k * 0.34 + i * 2.1) * TRAIL_SWAY;
+      const off = sway + (pick(k * 0.71 + 7) - 0.5) * TRAIL_JITTER;
+      const up = k * TRAIL_STEP;
+      runs.at(-1)!.push([footX + slope * up + off, footY - up + off * slope]);
     }
-    const at = (up: number): Point => [x + lean * up, top - up];
-    return `M${spot(at(start))}L${spot(at(end))}`;
+    return runs
+      .filter((run) => run.length > 1)
+      .map((run) => `M${[...run, ...run.toReversed()].map(spot).join("L")}`)
+      .join("");
   }).join("");
 }
 
 function rubble(since: number, layer: Layer, look: Look) {
-  const { rubble, hitForce, dent } = look;
+  const { rubble, hitForce, dent, dentWide } = look;
   const [left, right] = layer.feet;
   const count = Math.round((RUBBLE * rubble * hitForce) / 1e4);
+  const thrown = expoOut(since / BURSTS) * Math.sqrt(hitForce / 100);
   return Array.from({ length: count }, (_, i) => {
     const pick = (salt: number) => chance(RUBBLE_SEED + i + salt);
     const way = i % 2 ? 1 : -1;
     const speed = mix(150, 470, pick(0.1) ** 1.4);
-    const aside = mix(24, 250, pick(0.2)) * way;
-    const x = (way > 0 ? right : left) + aside * since;
-    const y = -dent + 3 - speed * since + (GRAVITY / 2) * since ** 2;
+    const out = pick(0.2);
+    const aside = mix(24, 250, out);
+    const from = out * dentWide + aside * since + mix(4, 46, out) * thrown;
+    const ground = BURIED - dent * smooth(out * 1.4);
+    const lift = mix(8, 62, pick(0.7) ** 1.5) * thrown;
+    const y = ground - lift - speed * since + (GRAVITY / 2) * since ** 2;
+    const edge =
+      way > 0 ? right + CLEAR - layer.drawing!.lean * y : left - CLEAR;
+    const x = edge + way * from;
     if (y > 8) {
       return "";
     }
@@ -77,7 +124,13 @@ function rubble(since: number, layer: Layer, look: Look) {
   }).join("");
 }
 
-export function arrive(layer: Layer, since: number, look: Look, gap: number) {
+export function arrive(
+  layer: Layer,
+  since: number,
+  look: Look,
+  gap: number,
+  slope = layer.drawing!.lean,
+) {
   const { figure } = layer;
   figure.style.visibility = since > 0 ? "" : "hidden";
   layer.seen = since > 0 ? 1 : 0;
@@ -94,17 +147,19 @@ export function arrive(layer: Layer, since: number, look: Look, gap: number) {
   const after = since - fadeTime;
   const beat = Math.max(0, after) / 1000;
   const up = offset(0);
+  const tilt = degrees(slope) - degrees(drawing!.lean);
   const pose = {
-    x: drawing!.lean * up,
+    x: slope * up,
     y: dent * (giving(beat) - 1) - up,
     turn:
+      tilt * Math.exp(-beat / RIGHTS_ITSELF) +
       quiver *
-      Math.exp(-beat / QUIVER_CALMS) *
-      Math.sin(beat * QUIVER_TURNS * Math.PI * 2),
+        Math.exp(-beat / QUIVER_CALMS) *
+        Math.sin(beat * QUIVER_TURNS * Math.PI * 2),
   };
   layer.pose(pose, gap);
   layer.light(gleamTime > 0 ? clamp((after - holdTime) / gleamTime, 0, 1) : 1);
-  layer.scatter(
-    trails(layer, offset) + (after > 0 ? rubble(beat, layer, look) : ""),
-  );
+  const path = { slope, tilt, offset };
+  const tails = trails(layer, path, look);
+  layer.scatter(tails + (after > 0 ? rubble(beat, layer, look) : ""));
 }

@@ -2,7 +2,9 @@ import type { Point } from "./drawings";
 import { engravingsOf, type Mark } from "./engraving";
 import { make } from "./svg";
 
-interface Scrap {
+export interface Scrap {
+  stand: number;
+  isLeft?: boolean;
   box: [left: number, top: number, right: number, bottom: number];
   body: string;
   lines?: string;
@@ -13,28 +15,62 @@ interface Scrap {
 
 export interface Scraps {
   color: string;
+  cut?: number;
   pieces: Scrap[];
+}
+
+export interface Stand {
+  isLeft: boolean;
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+  x: number;
+  foot: number;
 }
 
 export interface Bit {
   x: number;
   y: number;
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-  isHot: boolean;
   isVoid: boolean;
+  stand: Stand;
   node: SVGGElement;
 }
 
-export interface Place {
-  x: number;
-  y: number;
-  turn: number;
-  pivot: Point;
-  size?: number;
+const GROUNDED = 14;
+
+function standOf(pieces: Scrap[]): Stand {
+  const isLeft = Boolean(pieces[0].isLeft);
+  const reach = (boxes: Scrap["box"][]) => ({
+    left: Math.min(...boxes.map(([left]) => left)),
+    right: Math.max(...boxes.map(([, , right]) => right)),
+  });
+  const boxes = pieces.map(({ box }) => box);
+  const low = boxes.filter(([, , , bottom]) => bottom > -GROUNDED);
+  const { left, right } = reach(boxes);
+  const feet = reach(low.length ? low : boxes);
+  return {
+    isLeft,
+    left,
+    right,
+    top: Math.min(...boxes.map(([, top]) => top)),
+    bottom: Math.max(...boxes.map(([, , , bottom]) => bottom)),
+    x: (left + right) / 2,
+    foot: isLeft ? feet.left : feet.right,
+  };
 }
+
+export const turnAbout = (
+  [x, y]: Point,
+  turn: number,
+  [aside, down]: Point,
+  size = 1,
+) =>
+  new DOMMatrix()
+    .translate(x + aside, y + down)
+    .rotate(turn)
+    .scale(size)
+    .translate(-x, -y);
 
 const line = (name: string, d?: string) =>
   d ? [make("path", { class: name, d })] : [];
@@ -62,17 +98,22 @@ export function wreckOf(
     ],
     marks,
   );
-  return pieces.map(({ box, body, lines, marks, isHot, isVoid }, index) => {
+  const keyOf = ({ stand, isLeft, isVoid }: Scrap) =>
+    `${stand} ${isLeft} ${isVoid}`;
+  const stands = new Map(
+    pieces.map((piece) => [
+      keyOf(piece),
+      standOf(pieces.filter((other) => keyOf(other) === keyOf(piece))),
+    ]),
+  );
+  return pieces.map((piece, index) => {
+    const { box, body, lines, marks, isHot, isVoid } = piece;
     const [left, top, right, bottom] = box;
     return {
       x: (left + right) / 2,
       y: (top + bottom) / 2,
-      left,
-      right,
-      top,
-      bottom,
-      isHot: Boolean(isHot),
       isVoid: Boolean(isVoid),
+      stand: stands.get(keyOf(piece))!,
       node: make(
         "g",
         {
@@ -90,17 +131,9 @@ export function wreckOf(
   });
 }
 
-export function put(bit: Bit, place: Place | null) {
-  const { node } = bit;
+export function put({ node }: Bit, place: DOMMatrix | null) {
   node.style.display = place ? "" : "none";
-  if (!place) {
-    return;
+  if (place) {
+    node.setAttribute("transform", place.toString());
   }
-  const { x, y, turn, pivot, size = 1 } = place;
-  const spot = new DOMMatrix()
-    .translate(x + pivot[0], y + pivot[1])
-    .rotate(turn)
-    .scale(size)
-    .translate(-pivot[0], -pivot[1]);
-  node.setAttribute("transform", spot.toString());
 }

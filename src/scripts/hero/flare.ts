@@ -273,7 +273,7 @@ export class Flare {
   private mist = 0;
   private foggy = 0;
   private thick = new Glide(1, SECONDS);
-  private hit = { x: 0, age: -1, force: 1, isKept: false };
+  private hit = { age: -1, force: 1, isKept: false };
 
   private constructor(
     private painter: Painter,
@@ -358,14 +358,14 @@ export class Flare {
     this.loop.queue();
   }
 
-  strike(x: number, force: number) {
+  strike(force: number) {
     const isKept = this.isFoggy;
     if (isCalm || currentTheme() === "light") {
       this.fog(true);
       return;
     }
     this.fog(true);
-    this.hit = { x, age: 0, force, isKept };
+    this.hit = { age: 0, force, isKept };
     if (!isKept) {
       this.foggy = -DUST_SETTLES;
     }
@@ -547,7 +547,7 @@ export class Flare {
       mist: Math.min(this.mist, base * FOG_IS_UP),
       thick: this.thick.value,
       low: this.low,
-      hit: [this.hit.x, this.hit.age, (look.dust / 100) * this.hit.force],
+      hit: [ground.x, this.hit.age, (look.dust / 100) * this.hit.force],
       kept: Number(this.hit.isKept),
       ...groundUniforms(ground),
       box: boxOf(now),
