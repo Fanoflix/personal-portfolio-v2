@@ -9,6 +9,7 @@ import { Sky } from "./sky";
 import { Tour } from "./tour";
 
 const LEAVE_DELAY = 500;
+const SHOWN_FOR = 1000;
 const LEAST_SEEN = 0.45;
 
 const root = $(".hero");
@@ -19,7 +20,7 @@ const line = new HorizonLine(root, $(".hero-text", root), rest, {
     flare?.open(lit);
   },
   fog: (isThere) => flare?.fog(isThere),
-  strike: (x) => flare?.strike(x),
+  strike: (x, force) => flare?.strike(x, force),
   shift({ ground, middle }) {
     sky?.draw();
     guide.follow(ground, middle);
@@ -69,13 +70,8 @@ const tour = new Tour(
     root.getBoundingClientRect().bottom > innerHeight * LEAST_SEEN,
 );
 
-function drawnWord(target: EventTarget | null) {
-  const found = (target as Element).closest<HTMLElement>(
-    ".hero :is([data-drawing], [data-shows])",
-  );
-  const shows = found?.dataset.shows;
-  return shows ? $(`h1 [data-drawing="${shows}"]`, root) : found;
-}
+const drawnWord = (target: EventTarget | null) =>
+  (target as Element).closest<HTMLElement>(".hero [data-drawing]");
 
 function show() {
   const drawing = word && drawings.get(word.dataset.drawing!);
@@ -222,6 +218,10 @@ if (import.meta.env.DEV) {
     guide() {
       home();
       tour.start({ ...look, tourWait: 300 });
+    },
+    back() {
+      enter(last ?? words[0]);
+      leaving = window.setTimeout(() => reveal(null, false), SHOWN_FOR);
     },
     play() {
       const at = last ? words.indexOf(last) : -1;

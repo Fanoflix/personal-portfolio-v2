@@ -88,7 +88,7 @@ export class Sky {
       glare: linear(look.light),
       jag: look.jag / 100,
       lit: this.lit,
-      flash: look.flash / 100,
+      flash: (look.flash / 100) * ground.force,
       ...groundUniforms(ground),
     });
   }

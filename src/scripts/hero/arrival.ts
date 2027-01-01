@@ -6,7 +6,7 @@ import type { Layer } from "./layer";
 import type { Look } from "./look";
 
 const ABOVE = 24;
-const IMPACT_TIME = 860;
+export const IMPACT_TIME = 860;
 const TRAILS = 11;
 const TRAIL_GAP = 7;
 const TRAIL_LAG = [50, 150];
@@ -18,8 +18,13 @@ const GRAVITY = 1500;
 
 const spot = ([x, y]: Point) => `${x.toFixed(1)} ${y.toFixed(1)}`;
 
-export const arrivalTime = ({ fadeTime, holdTime, gleamTime }: Look) =>
-  fadeTime + Math.max(holdTime + gleamTime, IMPACT_TIME);
+export const paceOf = ({ hitSpeed }: Look) => hitSpeed / 100;
+
+export const landingTime = (look: Look) => look.fadeTime / paceOf(look);
+
+export const arrivalTime = (look: Look) =>
+  landingTime(look) +
+  Math.max(look.holdTime + look.gleamTime, IMPACT_TIME / paceOf(look));
 
 function trails(layer: Layer, offset: (ago: number) => number) {
   const { outline, lean, high } = layer.drawing!;
@@ -46,9 +51,10 @@ function trails(layer: Layer, offset: (ago: number) => number) {
   }).join("");
 }
 
-function rubble(since: number, layer: Layer, { rubble, dent }: Look) {
+function rubble(since: number, layer: Layer, look: Look) {
+  const { rubble, hitForce, dent } = look;
   const [left, right] = layer.feet;
-  const count = Math.round((RUBBLE * rubble) / 100);
+  const count = Math.round((RUBBLE * rubble * hitForce) / 1e4);
   return Array.from({ length: count }, (_, i) => {
     const pick = (salt: number) => chance(RUBBLE_SEED + i + salt);
     const way = i % 2 ? 1 : -1;

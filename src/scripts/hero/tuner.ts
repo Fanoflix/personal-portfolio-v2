@@ -5,6 +5,7 @@ interface Hooks {
   dress: (look: Look) => void;
   show: (what: string) => void;
   play: () => void;
+  back: () => void;
   enter: () => void;
   guide: () => void;
   release: () => void;
@@ -83,7 +84,7 @@ export function tune(hooks: Hooks) {
   inputs.forEach((input) => {
     const part = input.closest<HTMLElement>("[data-show]")!;
     const { show: what, plays } = part.dataset;
-    const replay = hooks[plays as "play" | "enter" | "guide"];
+    const replay = hooks[plays as "play" | "back" | "enter" | "guide"];
     if (plays && input.type !== "range") {
       input.addEventListener("click", () => {
         keep(input);

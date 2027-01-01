@@ -11,6 +11,7 @@ export interface Ground {
   hard: number;
   swell: number;
   since: number;
+  force: number;
 }
 
 const SLABS: Record<"left" | "right", Point[]> = {
@@ -50,6 +51,7 @@ export const LEVEL: Ground = {
   hard: 0,
   swell: 0,
   since: -1,
+  force: 1,
 };
 
 const slabs = (name: string, points: Point[]) =>
@@ -90,9 +92,10 @@ export const groundUniforms = ({
   hard,
   swell,
   since,
+  force,
 }: Ground) => ({
   dent: [x, deep * share, wide, since],
-  swell: [swell, foot, hard],
+  swell: [swell * force, foot, hard],
 });
 
 export const isFlat = ({ share, since }: Ground) => !share && since < 0;
@@ -126,7 +129,7 @@ export function groundAt(x: number, ground: Ground) {
     Math.cos(crest * CREST_TURN) *
     Math.exp(-since / CALMS) *
     (heart * heart * (3 - 2 * heart));
-  return dent - swell * wave;
+  return dent - swell * ground.force * wave;
 }
 
 export function cornersOf(ground: Ground): Point[][] {

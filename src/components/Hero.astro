@@ -398,6 +398,7 @@ const FADE_STOPS = Array.from({ length: 13 }, (_, i) => {
       </clipPath>
     </defs>
     <path class="loose" filter="url(#rough)"></path>
+    <path class="burst"></path>
     <g clip-path="url(#opening)">
       <g class="lines">
         <path class="thread" filter="url(#grit)"></path>
@@ -406,6 +407,7 @@ const FADE_STOPS = Array.from({ length: 13 }, (_, i) => {
           {SLOTS.map((slot) => (
             <g class="layer" data-slot={slot}>
               <g class="art"></g>
+              <g class="wreck" filter="url(#rough)"></g>
               <path class="shards" filter="url(#rough)"></path>
             </g>
           ))}
@@ -458,16 +460,15 @@ const FADE_STOPS = Array.from({ length: 13 }, (_, i) => {
       ))}
     </h1>
     <p>
-      Engineer. Full stack — focused on the Frontend. Working at{" "}
+      Full stack — focused on the Frontend. Working at{" "}
       <TextLink href={LINKS.metal} data-drawing="metal">
         Metal (YC W23)
       </TextLink>
-      .
+      {"."}
     </p>
     <p>
-      I am currently operating as a <b data-shows="scroll">Product Engineer</b>,
-      which includes doing anything and everything possible
-      (FE/BE/Product-thinking/Design) to flesh out the best work possible.
+      I do anything and everything possible (FE/BE/Product-thinking/Design) to
+      flesh out the best work possible.
     </p>
     <p>
       I play <Game name="Diablo 4" image={diablo} drawing="emblem" /> and{" "}
@@ -515,6 +516,8 @@ const FADE_STOPS = Array.from({ length: 13 }, (_, i) => {
     --arcane-mark: #a47dff;
     --arcane-core: #f1e8ff;
     --arcane-fill: url(#arcane-core);
+    --frost-mark: #4b86ff;
+    --frost-gem: url(#frost-table);
     --fel-burn: #065c2d;
     --fel-mark: #3fee8a;
     --fel-core: #e2ffea;
@@ -599,12 +602,14 @@ const FADE_STOPS = Array.from({ length: 13 }, (_, i) => {
     }
   }
 
-  .loose {
+  .loose,
+  .burst {
     fill: var(--soft);
     opacity: 0;
   }
 
   .loose,
+  .burst,
   .lines {
     translate: 0 -0.75px;
   }
@@ -641,12 +646,47 @@ const FADE_STOPS = Array.from({ length: 13 }, (_, i) => {
     stroke-opacity: 0.7;
   }
 
+  .wreck {
+    fill: none;
+    stroke-width: 1.35;
+  }
+
+  .wreck :global(.shell) {
+    fill: var(--bg);
+    fill-rule: evenodd;
+  }
+
+  .wreck :global(.edge) {
+    stroke-opacity: 0.7;
+    stroke-width: 1;
+  }
+
+  .wreck :global(.mark) {
+    fill: var(--gem);
+    stroke: var(--mark);
+    stroke-width: 1.5;
+  }
+
+  .wreck :global(.hot .shell) {
+    fill: var(--fill);
+    stroke: var(--mark);
+  }
+
+  .wreck :global(.void .shell) {
+    stroke: none;
+  }
+
+  .wreck :global(.hot .edge) {
+    stroke: var(--mark);
+  }
+
   .shards {
     stroke-opacity: 0.75;
     stroke-width: 1.2;
   }
 
   .stage :global(.ink),
+  .wreck,
   .shards {
     opacity: var(--shine, 1);
   }
@@ -696,6 +736,7 @@ const FADE_STOPS = Array.from({ length: 13 }, (_, i) => {
     --arcane-mark: #5a2fd0;
     --arcane-core: #38158f;
     --arcane-fill: #ece5ff;
+    --frost-mark: #1f4fd0;
     --fel-burn: transparent;
     --fel-mark: #0c7a3d;
     --fel-core: #06502a;
@@ -867,9 +908,6 @@ const FADE_STOPS = Array.from({ length: 13 }, (_, i) => {
   }
 
   .hero:not(.opening) h1 i:hover,
-  .hero:not(.opening):has([data-shows="scroll"]:hover)
-    h1
-    [data-drawing="scroll"],
   h1 i.on {
     color: var(--soft);
   }

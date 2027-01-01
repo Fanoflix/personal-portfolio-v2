@@ -1,6 +1,7 @@
 import { $ } from "../dom";
 import type { Drawing, Picture } from "./drawings";
 import { shadowOf } from "./lettering";
+import { type Bit, type Place, put } from "./wreck";
 
 interface Pose {
   x: number;
@@ -25,6 +26,7 @@ export class Layer {
   readonly art: SVGGElement;
   readonly shards: SVGPathElement;
   readonly front: SVGPathElement;
+  private wreck: SVGGElement;
 
   private moving: Picture | null = null;
 
@@ -35,6 +37,7 @@ export class Layer {
   ) {
     this.art = $(".art", group);
     this.shards = $(".shards", group);
+    this.wreck = $(".wreck", group);
     this.front = $(`#front-${slot} path`, root);
   }
 
@@ -99,6 +102,19 @@ export class Layer {
   scatter(path: string) {
     this.shards.setAttribute("d", path);
     this.shards.style.fill = "var(--bg)";
+  }
+
+  raise() {
+    this.group.parentElement!.append(this.group);
+  }
+
+  break(placeOf: (bit: Bit, index: number) => Place | null) {
+    const bits = this.drawing!.wreck();
+    if (!this.wreck.childElementCount) {
+      this.wreck.replaceChildren(...bits.map(({ node }) => node));
+    }
+    this.art.style.opacity = "0";
+    bits.forEach((bit, index) => put(bit, placeOf(bit, index)));
   }
 
   light(share: number) {
@@ -169,6 +185,7 @@ export class Layer {
     this.art.removeAttribute("clip-path");
     this.art.removeAttribute("transform");
     this.art.style.opacity = "";
+    this.wreck.replaceChildren();
     this.shards.setAttribute("d", "");
     this.shards.style.fill = "";
     if (this.drawing) {

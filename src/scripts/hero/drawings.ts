@@ -3,11 +3,13 @@ import standing from "@/assets/monument.json";
 import { isCalm } from "../dom";
 import { carved, ribbon } from "./carve";
 import { Chain, type Hanging } from "./chain";
+import type { Mark } from "./engraving";
 import { FADE_STEPS, fadeAt, frayed, readRuns } from "./fray";
 import { lettered, type Row } from "./lettering";
 import { type Line, linesOf } from "./lines";
 import type { Look } from "./look";
 import { make } from "./svg";
+import { type Bit, type Scraps, wreckOf } from "./wreck";
 
 export type Point = [x: number, y: number];
 
@@ -112,6 +114,7 @@ export interface Drawing extends Pick<
   sign: Sign | null;
   chain: Chain | null;
   lines: Line[];
+  wreck: () => Bit[];
   shape: string;
   figure: SVGGElement;
   writing: SVGGElement;
@@ -268,13 +271,6 @@ function maskNode(id: string, { x, y, width, height }: Box, fog: string) {
   ]);
 }
 
-interface Mark {
-  path: string;
-  width: number;
-  opacity: number;
-  isFilled?: boolean;
-}
-
 function pictureOf(id: string, data: DrawingData): Picture {
   const { middle, width, high } = data;
   const box = {
@@ -394,7 +390,7 @@ const linkNode = (
     ]),
   ]);
 
-function build(data: DrawingData, name: string): Drawing {
+function build(data: DrawingData, name: string, scraps?: Scraps): Drawing {
   const { middle, width, high, lights, fine = 1, isWhole } = data;
   const { lean = 0, tip } = data;
   const size = fine < 1 ? "-fine" : "";
@@ -431,6 +427,10 @@ function build(data: DrawingData, name: string): Drawing {
   const hatchFog = fogOf(picture, HATCH_FADE);
   const lineFog = fogOf(picture, LINE_FADE, insideOf(data, picture));
   const lines = linesOf([...contours, ...letters]);
+  let bits: Bit[] | null = null;
+  let engraved: Mark[] = [];
+  const wreck = () =>
+    (bits ??= scraps ? wreckOf(scraps, engraved, inkOf.style) : []);
   const wholes: string[] = [];
   let dressed = "";
   const dress = (look: Look) => {
@@ -484,6 +484,10 @@ function build(data: DrawingData, name: string): Drawing {
         ],
       };
     });
+    engraved = pieces.flatMap(({ coats }) =>
+      coats.flatMap(({ marks }) => marks),
+    );
+    bits = null;
     const written: Mark[] = [];
     letters.forEach(({ runs, width, opacity, index, places, row, shape }) => {
       const centres = new Map(
@@ -605,6 +609,7 @@ function build(data: DrawingData, name: string): Drawing {
           )
         : null,
     lines,
+    wreck,
     shape: bodiesOf(data).join(""),
     figure,
     writing,
@@ -617,8 +622,15 @@ function build(data: DrawingData, name: string): Drawing {
 export const monument = () => build(standing, "stand");
 
 export async function loadDrawings() {
-  const { default: data } = await import("@/assets/drawings.json");
+  const [{ default: data }, { default: wrecks }] = await Promise.all([
+    import("@/assets/drawings.json"),
+    import("@/assets/wrecks.json"),
+  ]);
+  const scraps = wrecks as unknown as Record<string, Scraps>;
   return new Map(
-    Object.entries(data).map(([name, drawing]) => [name, build(drawing, name)]),
+    Object.entries(data).map(([name, drawing]) => [
+      name,
+      build(drawing, name, scraps[name]),
+    ]),
   );
 }

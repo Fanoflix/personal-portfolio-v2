@@ -33,6 +33,7 @@ uniform float opened;
 uniform float mist;
 uniform float thick;
 uniform vec3 hit;
+uniform float kept;
 uniform float low;
 uniform float middle;
 uniform float reach;
@@ -138,7 +139,7 @@ vec3 thrown(vec2 p, float up) {
 }
 float reached(float age) { return 18. + 310. * (1. - exp(-age * 3.6)) + 55. * age; }
 float risen(vec2 p, float up) {
-  float near = hit.y < 0. ? 1. : smoothstep(40., -90., abs(p.x - hit.x) - reached(hit.y));
+  float near = hit.y < 0. || kept > .5 ? 1. : smoothstep(40., -90., abs(p.x - hit.x) - reached(hit.y));
   if (mist >= base * 3.) return near;
   float tongue = fbm(vec2(p.x * .0075, up * .004 - time * .035));
   float top = (low + mist) * mix(.35, 1.5, smoothstep(.2, .8, tongue));
@@ -147,11 +148,11 @@ float risen(vec2 p, float up) {
 }
 float kicked(vec2 p, float up) {
   if (hit.y < 0. || hit.z <= 0.) return 0.;
-  float age = hit.y, far = abs(p.x - hit.x), front = reached(age);
+  float age = hit.y, far = abs(p.x - hit.x), front = reached(age), haze = mist * .8 * (1. - kept);
   if (far > front + 70.) return 0.;
   float behind = clamp((front - far) / front, 0., 1.);
-  float tall = (12. + 74. * (1. - exp(-age * 2.6))) * mix(1., .55, behind) + mist * .8;
-  float climbed = 30. * (1. - exp(-age * 1.3)) + mist * .8;
+  float tall = (12. + 74. * (1. - exp(-age * 2.6))) * mix(1., .55, behind) + haze;
+  float climbed = 30. * (1. - exp(-age * 1.3)) + haze;
   vec2 q = vec2(far - front * .82, up * 1.25 - climbed) / 44. + step(hit.x, p.x) * 17.;
   float puff = smoothstep(.22, .8, fbm(q + fbm(q * .8 + age * .6) * 1.5));
   float wall = smoothstep(front + 26. + puff * 44., front - 34., far) * mix(1., .3, smoothstep(.1, .9, behind));
@@ -272,7 +273,7 @@ export class Flare {
   private mist = 0;
   private foggy = 0;
   private thick = new Glide(1, SECONDS);
-  private hit = { x: 0, age: -1 };
+  private hit = { x: 0, age: -1, force: 1, isKept: false };
 
   private constructor(
     private painter: Painter,
@@ -357,14 +358,17 @@ export class Flare {
     this.loop.queue();
   }
 
-  strike(x: number) {
+  strike(x: number, force: number) {
+    const isKept = this.isFoggy;
     if (isCalm || currentTheme() === "light") {
       this.fog(true);
       return;
     }
     this.fog(true);
-    this.hit = { x, age: 0 };
-    this.foggy = -DUST_SETTLES;
+    this.hit = { x, age: 0, force, isKept };
+    if (!isKept) {
+      this.foggy = -DUST_SETTLES;
+    }
   }
 
   point(isShown: boolean) {
@@ -403,11 +407,13 @@ export class Flare {
   }
 
   private get low() {
-    const { age } = this.hit;
+    const { age, isKept } = this.hit;
     if (!this.isFoggy) {
       return 0;
     }
-    return age < 0 ? DUST_TALL : DUST_TALL * (1 - Math.exp(-DUST_SWELLS * age));
+    return age < 0 || isKept
+      ? DUST_TALL
+      : DUST_TALL * (1 - Math.exp(-DUST_SWELLS * age));
   }
 
   private pace() {
@@ -541,7 +547,8 @@ export class Flare {
       mist: Math.min(this.mist, base * FOG_IS_UP),
       thick: this.thick.value,
       low: this.low,
-      hit: [this.hit.x, this.hit.age, look.dust / 100],
+      hit: [this.hit.x, this.hit.age, (look.dust / 100) * this.hit.force],
+      kept: Number(this.hit.isKept),
       ...groundUniforms(ground),
       box: boxOf(now),
       shade: now.seen,
