@@ -1,6 +1,10 @@
-# Ignore artifacts:
-.build
-node_modules
-playwright-report
+.astro
+.next
+.yarn
+dist
 public
-/build
+src/vendor
+yarn.lock
+src/assets/drawings.json
+src/assets/mark.json
+src/assets/monument.json

@@ -1,0 +1,31 @@
+---
+import type { ImageMetadata } from "astro";
+import { Image } from "astro:assets";
+
+interface Props {
+  name: string;
+  image: ImageMetadata;
+  drawing: string;
+}
+
+const { name, image, drawing } = Astro.props;
+---
+
+<span data-tip={name} data-side="top" data-drawing={drawing} tabindex="0">
+  <Image src={image} alt={name} width={27} densities={[1, 2]} loading="eager" />
+</span>
+
+<style>
+  span {
+    display: inline-block;
+    margin-inline: 1px;
+    vertical-align: -8px;
+    cursor: pointer;
+  }
+
+  img {
+    width: 27px;
+    height: 27px;
+    object-fit: contain;
+  }
+</style>

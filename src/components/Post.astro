@@ -1,0 +1,198 @@
+---
+import type { ImageMetadata } from "astro";
+
+interface Props {
+  id: string;
+  company: string;
+  logo: ImageMetadata;
+  logoWidth: number;
+  job: string;
+  dates: string;
+  stack: string;
+  isCurrent?: boolean;
+}
+
+const { id, company, logo, logoWidth, job, dates, stack, isCurrent } =
+  Astro.props;
+---
+
+<div class:list={["post", { "is-open": isCurrent, "is-current": isCurrent }]}>
+  <h3>
+    <button
+      id={`${id}-head`}
+      aria-expanded={isCurrent ? "true" : "false"}
+      aria-controls={id}
+    >
+      <img src={logo.src} width={logoWidth} alt={company} />
+      <span class="summary">
+        <span class="job">{job}</span>
+        <span class="dates">{dates}</span>
+      </span>
+      <i class="arrow"></i>
+    </button>
+  </h3>
+  <div class="fold" {id} role="region" aria-labelledby={`${id}-head`}>
+    <div class="body">
+      <p>
+        <slot name="intro" />
+      </p>
+      <div>
+        <h4>Highlights</h4>
+        <slot />
+      </div>
+      <div>
+        <h4>Stack</h4>
+        <p>{stack}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  .post {
+    border-top: 1px solid var(--line);
+  }
+
+  .post:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+
+  h3 {
+    font: inherit;
+  }
+
+  button {
+    display: grid;
+    grid-template-columns: 84px 1fr 16px;
+    gap: 18px;
+    align-items: center;
+    width: 100%;
+    min-height: 76px;
+    text-align: left;
+  }
+
+  img {
+    height: 26px;
+    object-fit: contain;
+    object-position: left;
+  }
+
+  :global([data-theme="dark"]) img {
+    filter: invert(1);
+  }
+
+  .summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 14px;
+    align-items: baseline;
+  }
+
+  .job {
+    color: var(--fg);
+    font-weight: 500;
+  }
+
+  .dates {
+    color: var(--dim);
+    white-space: nowrap;
+  }
+
+  .is-current .dates::before {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin-right: 9px;
+    border-radius: 50%;
+    background: #22c55e;
+    vertical-align: 2px;
+  }
+
+  .arrow {
+    width: 9px;
+    height: 9px;
+    border: solid var(--dim);
+    border-width: 0 1.5px 1.5px 0;
+    rotate: 45deg;
+    translate: 0 -2px;
+    transition:
+      rotate var(--move),
+      translate var(--move),
+      border-color var(--fade);
+  }
+
+  button:hover .arrow {
+    border-color: var(--fg);
+  }
+
+  .is-open .arrow {
+    rotate: 225deg;
+    translate: 0 2px;
+  }
+
+  .fold {
+    height: 0;
+    overflow: hidden;
+    visibility: hidden;
+    transition:
+      height var(--move),
+      visibility 0s 0.2s;
+  }
+
+  .is-open .fold {
+    height: var(--tallest, auto);
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  .body {
+    display: grid;
+    gap: 24px;
+    max-width: 860px;
+    padding: 6px 0 36px 102px;
+    opacity: 0;
+    transition: opacity var(--fade);
+  }
+
+  .is-open .body {
+    opacity: 1;
+  }
+
+  h4 {
+    margin-bottom: 6px;
+    color: var(--dim);
+    font-size: var(--t-md);
+    font-weight: 800;
+  }
+
+  .body :global(p + p) {
+    margin-top: 12px;
+  }
+
+  @media (max-width: 620px) {
+    button {
+      grid-template-columns: 66px 1fr 16px;
+      gap: 2px 14px;
+      min-height: 0;
+      padding: 16px 0;
+    }
+
+    img {
+      max-width: 62px;
+    }
+
+    .dates {
+      font-size: var(--t-sm);
+    }
+
+    .arrow {
+      grid-row: 1;
+      grid-column: 3;
+    }
+
+    .body {
+      padding-left: 0;
+    }
+  }
+</style>

@@ -1,0 +1,156 @@
+---
+import "@/styles/work.css";
+
+import { filmData, shotData } from "@/content/media";
+import { type Kind, KINDS, type Picture, WORK } from "@/content/work";
+
+import Icon from "./Icon.astro";
+import KindLabel from "./Kind.astro";
+import OutLink from "./OutLink.astro";
+import SectionTitle from "./SectionTitle.astro";
+import Tags from "./Tags.astro";
+
+const MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+];
+const COLUMNS = ["Moment", "Project", "Category"];
+const FILTERS: Kind[] = ["major", "side", "minor"];
+
+const yearOf = (date: string) => date.slice(0, 4);
+const monthOf = (date: string) => MONTHS[Number(date.slice(5, 7)) - 1];
+
+function pictureData(picture: Picture) {
+  if ("shot" in picture) {
+    return shotData(picture.shot);
+  }
+  if ("film" in picture) {
+    return filmData(picture.film);
+  }
+  return "figure" in picture
+    ? { "data-figure": picture.figure }
+    : { "data-drawing": picture.drawing };
+}
+
+const years = [...new Set(WORK.map(({ date }) => yearOf(date)))];
+const rows = WORK.map((work, index) => ({
+  ...work,
+  year: yearOf(work.date),
+  month: monthOf(work.date),
+  tags: [...new Set([work.company, ...work.tags])],
+  isFirst:
+    index === WORK.findIndex(({ date }) => yearOf(date) === yearOf(work.date)),
+  data: pictureData(work.picture),
+}));
+---
+
+<section class="wrap" id="work">
+  <SectionTitle title="Work." subtitle="Contributions over the years." />
+  <div class="work">
+    <div class="filters">
+      <div class="filter-set">
+        {years.map((year) => (
+          <button data-year={year} aria-pressed="false">
+            {year}
+          </button>
+        ))}
+      </div>
+      <div class="filter-set">
+        {FILTERS.map((kind) => (
+          <button class={kind} data-kind={kind} aria-pressed="false">
+            {KINDS[kind]}
+            {kind === "major" ? <Icon name="flame" /> : <i class="ring" />}
+          </button>
+        ))}
+      </div>
+      <button class="clear" hidden>
+        Clear filter
+      </button>
+      <label class="search">
+        <input
+          type="search"
+          placeholder="Search"
+          aria-label="Search the work table"
+        />
+        <kbd>/</kbd>
+      </label>
+    </div>
+
+    <div class="board">
+      <div role="table" aria-label="Work">
+        <div class="columns" role="row">
+          {COLUMNS.map((name, index) => (
+            <span
+              role="columnheader"
+              aria-sort={index === 0 ? "descending" : undefined}
+            >
+              <button data-sort={name.toLowerCase()}>
+                {name}
+                <i />
+              </button>
+            </span>
+          ))}
+        </div>
+        <div class="rows" role="rowgroup">
+          {rows.map(
+            ({ kind, name, link, tags, year, month, isFirst, data }) => (
+              <div
+                class:list={["row", kind, { "is-first": isFirst }]}
+                role="row"
+                tabindex="0"
+                data-year={year}
+                data-kind={kind}
+                {...data}
+              >
+                <span class="when" role="cell">
+                  <b>{year}</b>, {month}
+                </span>
+                <span class="what" role="cell">
+                  <span class="name">
+                    {link ? (
+                      <OutLink href={link} text={name} tabindex="-1" />
+                    ) : (
+                      name
+                    )}
+                  </span>
+                  <Tags names={tags} />
+                </span>
+                <span class="category" role="cell">
+                  <KindLabel kind={kind} />
+                </span>
+              </div>
+            ),
+          )}
+        </div>
+        <p class="no-results" hidden>
+          No results.
+        </p>
+      </div>
+      <aside class="peek" aria-hidden="true">
+        <div class="reel"></div>
+        <div class="details"></div>
+        <i class="edge"></i>
+        <i class="beam"></i>
+        <button class="close" tabindex="-1" aria-label="Close">
+          <Icon name="close" />
+        </button>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<script>
+  import { whenIdle } from "@/scripts/dom";
+
+  whenIdle(() => import("@/scripts/work/table"));
+</script>

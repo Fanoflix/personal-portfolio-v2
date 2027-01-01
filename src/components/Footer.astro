@@ -1,0 +1,481 @@
+---
+import { filmData, shotData } from "@/content/media";
+import { EMAIL, LINKS } from "@/content/site";
+
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+import OutLink from "./OutLink.astro";
+import TextLink from "./TextLink.astro";
+
+const PANES = [
+  {
+    text: "sidequests",
+    href: LINKS.sideQuests,
+    picture: shotData("dust-wide"),
+  },
+  { text: "rawgrid", href: LINKS.rawgrid, picture: filmData("rawgrid") },
+  { text: "react query quiz", href: LINKS.quiz, picture: shotData("quiz") },
+  { text: "3D meeting rooms", picture: shotData("stage") },
+];
+---
+
+<footer>
+  <div class="facts">
+    <p class="email">
+      <a href={`mailto:${EMAIL}`}>
+        <span class="link-label">{EMAIL}</span>
+      </a>
+      <button data-copy-email aria-label="Copy my email">
+        <Icon name="copy" />
+        <Icon name="check" />
+      </button>
+    </p>
+    <dl>
+      <div>
+        <dt>Now</dt>
+        <dd>
+          Product Engineer,{" "}
+          <TextLink href={LINKS.metal}>Metal (YC W23)</TextLink>
+        </dd>
+      </div>
+      <div>
+        <dt>My time</dt>
+        <dd class="clock">&nbsp;</dd>
+      </div>
+      <div>
+        <dt>Profiles</dt>
+        <dd class="profiles">
+          <OutLink href={LINKS.linkedin} text="LinkedIn" />
+          <OutLink href={LINKS.github} text="Github" />
+        </dd>
+      </div>
+    </dl>
+  </div>
+
+  <div class="stage">
+    <div class="surface"></div>
+    <button class="signature" aria-label="Play the logo animation">
+      <Logo />
+      <span>made with love</span>
+    </button>
+    <div class="panes">
+      <canvas aria-hidden="true"></canvas>
+      <ul>
+        {PANES.map(({ text, href, picture }) => (
+          <li tabindex={href ? undefined : "0"} {...picture}>
+            {href ? <OutLink {href} {text} /> : text}
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+
+  <h2>Stuff I have made for fun</h2>
+</footer>
+
+<script>
+  import { $, whenNear } from "@/scripts/dom";
+  import { playLogoOn } from "@/scripts/logo";
+
+  const footer = $("footer");
+  playLogoOn(footer, ".signature", $(".logo", footer));
+  whenNear(footer, () => import("@/scripts/footer/footer"));
+</script>
+
+<style>
+  footer {
+    --big: 36px;
+    --horizon: 196px;
+    position: relative;
+    margin-top: 40px;
+    overflow: hidden;
+  }
+
+  .stage {
+    position: relative;
+    isolation: isolate;
+    height: 690px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .stage::before {
+    content: "";
+    position: absolute;
+    z-index: 1;
+    inset: -10%;
+    background:
+      radial-gradient(
+        45% 190px at 6% calc(var(--horizon) + 6%),
+        #0c0a095e,
+        transparent 70%
+      ),
+      radial-gradient(
+        45% 190px at 94% calc(var(--horizon) + 6%),
+        #0f172a5e,
+        transparent 70%
+      );
+    filter: blur(66px);
+    pointer-events: none;
+  }
+
+  .stage::after {
+    content: "";
+    position: absolute;
+    z-index: 3;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    opacity: 0.2;
+    mix-blend-mode: overlay;
+    pointer-events: none;
+  }
+
+  .surface {
+    position: absolute;
+    z-index: 2;
+    top: var(--horizon);
+    left: -10%;
+    width: 120%;
+    height: 100%;
+    border-top: 1px solid #e2e8f0;
+    background: var(--bg);
+    box-shadow:
+      0 0 9px #e2e8f0e6,
+      0 0 36px #cbd5e18c,
+      0 0 114px 18px #cbd5e147;
+    pointer-events: none;
+  }
+
+  :global([data-theme="light"]) .stage::before,
+  :global([data-theme="light"]) .stage::after {
+    display: none;
+  }
+
+  :global([data-theme="light"]) .surface {
+    border-color: var(--line);
+    box-shadow: none;
+  }
+
+  .signature {
+    position: absolute;
+    z-index: 5;
+    top: 68px;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--text);
+    font-size: var(--t-sm);
+    line-height: var(--l-sm);
+    white-space: nowrap;
+    -webkit-touch-callout: none;
+    translate: -50% 0;
+    transition: color var(--fade);
+    user-select: none;
+  }
+
+  .signature:hover {
+    color: var(--soft);
+  }
+
+  .signature :global(.logo) {
+    width: 24px;
+    height: 32px;
+  }
+
+  .panes {
+    position: absolute;
+    z-index: 4;
+    inset: calc(var(--horizon) + 1px) 0 0;
+  }
+
+  .panes canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  li {
+    position: absolute;
+    display: flex;
+    align-items: end;
+    padding: 0 24px 26px;
+    outline-offset: -3px;
+    color: var(--fg);
+    font-size: var(--t-xl);
+    font-weight: 600;
+    line-height: var(--l-xl);
+    letter-spacing: -0.02em;
+  }
+
+  li > :global(a)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  li :global(.icon-out) {
+    transition: translate var(--move);
+  }
+
+  li:hover :global(.icon-out) {
+    translate: 2px -2px;
+  }
+
+  li:hover :global(.link-label),
+  footer :global(a:is(:hover, :focus-visible) .link-label) {
+    background-size: 100% 1px;
+  }
+
+  .facts {
+    --side: max(0px, (100% - var(--page)) / 2);
+    position: absolute;
+    z-index: 3;
+    bottom: calc(var(--big) * 0.74 + 60px);
+    left: calc(var(--side) + var(--gutter));
+    width: calc(39% - var(--side) - var(--gutter) - 56px);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .email {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-bottom: 18px;
+    color: var(--fg);
+    font-size: var(--t-2xl);
+    font-weight: 600;
+    line-height: var(--l-2xl);
+    letter-spacing: -0.025em;
+  }
+
+  .email button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    color: var(--text);
+    transition: color var(--fade);
+  }
+
+  .email button:hover {
+    color: var(--fg);
+  }
+
+  .email :global(svg) {
+    grid-area: 1 / 1;
+    width: 18px;
+    height: 18px;
+  }
+
+  dl > div {
+    position: relative;
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    padding: 10px 0;
+  }
+
+  dl > div::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: color-mix(in oklab, var(--fg) 16%, var(--bg));
+    transform-origin: 0 0;
+  }
+
+  dl > div:last-child {
+    padding-bottom: 0;
+  }
+
+  dt {
+    color: var(--dim);
+  }
+
+  dd {
+    margin: 0;
+    color: var(--fg);
+    font-weight: 500;
+  }
+
+  .profiles {
+    display: flex;
+    gap: 22px;
+  }
+
+  h2 {
+    position: absolute;
+    z-index: 2;
+    right: 0;
+    bottom: 0;
+    left: calc(var(--panes-start, 39%) + 14px);
+    height: calc(var(--big) * 0.74);
+    color: var(--faint);
+    font-size: var(--big);
+    font-weight: 650;
+    line-height: calc(var(--big) * 0.74);
+    letter-spacing: -0.045em;
+    text-indent: -0.05em;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .facts :is(.email, dt, dd) {
+      clip-path: inset(-4px -4px -4px 0);
+      transition: clip-path var(--move) var(--delay, 0s);
+    }
+
+    dl > div::before {
+      transition: scale var(--move) var(--delay, 0s);
+    }
+
+    dl > div:nth-child(1) {
+      --delay: 0.03s;
+    }
+
+    dl > div:nth-child(2) {
+      --delay: 0.06s;
+    }
+
+    dl > div:nth-child(3) {
+      --delay: 0.09s;
+    }
+
+    footer:global(.is-waiting) :is(.email, dt, dd) {
+      clip-path: inset(0 100% 0 0);
+    }
+
+    footer:global(.is-waiting) dl > div::before {
+      scale: 0 1;
+    }
+  }
+
+  @media (min-width: 861px) and (max-width: 1679px) {
+    li {
+      padding-inline: 14px;
+      font-size: var(--t-md);
+    }
+  }
+
+  @media (min-width: 1100px) {
+    footer {
+      --big: 44px;
+    }
+  }
+
+  @media (min-width: 1280px) {
+    footer {
+      --big: 52px;
+    }
+  }
+
+  @media (min-width: 1400px) {
+    li {
+      white-space: nowrap;
+    }
+  }
+
+  @media (min-width: 1440px) {
+    footer {
+      --big: 56px;
+    }
+  }
+
+  @media (min-width: 1680px) {
+    footer {
+      --big: 68px;
+    }
+
+    .stage {
+      height: 810px;
+    }
+
+    .email {
+      padding-bottom: 22px;
+      font-size: var(--t-3xl);
+      line-height: 36px;
+    }
+
+    dl > div {
+      padding-block: 12px;
+    }
+
+    h2 {
+      left: calc(var(--panes-start, 39%) + 24px);
+    }
+  }
+
+  @media (min-width: 2200px) {
+    footer {
+      --big: 84px;
+    }
+
+    .stage {
+      height: 950px;
+    }
+  }
+
+  @media (min-width: 2800px) {
+    footer {
+      --big: 100px;
+    }
+  }
+
+  @media (max-width: 1279px) {
+    .facts {
+      width: calc(43% - var(--gutter) - 32px);
+    }
+
+    .email {
+      font-size: var(--t-xl);
+    }
+  }
+
+  @media (max-width: 860px) {
+    footer {
+      --big: 30px;
+      --horizon: 170px;
+    }
+
+    .stage {
+      height: 680px;
+    }
+
+    .signature {
+      top: 56px;
+    }
+
+    li {
+      padding: 0 16px 16px;
+      font-size: var(--t-md);
+      line-height: var(--l-md);
+    }
+
+    li:nth-child(odd) {
+      padding-left: var(--gutter);
+    }
+
+    .facts {
+      position: static;
+      width: auto;
+      padding: 0 var(--gutter) 8px;
+    }
+
+    .email {
+      font-size: var(--t-2xl);
+    }
+
+    h2 {
+      left: var(--gutter);
+    }
+  }
+
+  @media (max-width: 379px) {
+    footer {
+      --big: 27px;
+    }
+  }
+</style>

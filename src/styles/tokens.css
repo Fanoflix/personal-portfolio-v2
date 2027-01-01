@@ -1,0 +1,121 @@
+:root {
+  color-scheme: dark;
+
+  --bg: #03050d;
+  --raised: #080b14;
+  --fg: #fafafa;
+  --text: #a3a3a3;
+  --soft: #d0d0d0;
+  --dim: #737373;
+  --faint: #3a3a3a;
+  --line: #191c26;
+  --hot: #f59e0b;
+  --blue: #6ea8ff;
+  --green: #4ade80;
+  --lamp: #fafafa;
+
+  --t-xs: 11px;
+  --t-sm: 13px;
+  --t-md: 15px;
+  --t-lg: 17px;
+  --t-xl: 19px;
+  --t-2xl: 23px;
+  --t-3xl: 29px;
+  --t-4xl: 35px;
+  --t-5xl: 47px;
+
+  --l-xs: 16px;
+  --l-sm: 20px;
+  --l-md: 24px;
+  --l-lg: 26px;
+  --l-xl: 28px;
+  --l-2xl: 30px;
+
+  --title: var(--t-3xl);
+  --title-sub: var(--t-2xl);
+
+  --page: 1720px;
+  --gutter: 20px;
+  --gap: 96px;
+  --nav: 56px;
+
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --move: 0.2s var(--out);
+  --fade: 0.15s ease-out;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #fdfdfc;
+  --raised: #f6f5f3;
+  --fg: #111;
+  --text: #545454;
+  --soft: #111;
+  --dim: #757575;
+  --faint: #cfcfcf;
+  --line: #e6e5e2;
+  --hot: #c2570c;
+  --blue: #2563eb;
+  --green: #15803d;
+  --lamp: #111;
+}
+
+@media (min-width: 861px) {
+  :root {
+    --gutter: 40px;
+    --gap: 144px;
+    --title: var(--t-5xl);
+    --title-sub: var(--t-4xl);
+  }
+}
+
+@media (min-width: 1440px) {
+  :root {
+    --gutter: 56px;
+    --gap: 176px;
+  }
+}
+
+@media (min-width: 2200px) {
+  :root {
+    --t-xs: 12px;
+    --t-sm: 14px;
+    --t-md: 16px;
+    --t-lg: 18px;
+    --t-xl: 20px;
+    --t-2xl: 24px;
+    --t-3xl: 30px;
+    --t-4xl: 36px;
+    --t-5xl: 48px;
+
+    --l-xs: 17px;
+    --l-sm: 21px;
+    --l-md: 26px;
+    --l-lg: 28px;
+    --l-xl: 30px;
+    --l-2xl: 32px;
+
+    --page: 1880px;
+    --gap: 208px;
+  }
+}
+
+.peek,
+.cell {
+  --scrim: linear-gradient(
+    color-mix(in oklab, var(--scrim-to) 0%, transparent) 0%,
+    color-mix(in oklab, var(--scrim-to) 2%, transparent) 8.3%,
+    color-mix(in oklab, var(--scrim-to) 7.4%, transparent) 16.7%,
+    color-mix(in oklab, var(--scrim-to) 15.6%, transparent) 25%,
+    color-mix(in oklab, var(--scrim-to) 25.9%, transparent) 33.3%,
+    color-mix(in oklab, var(--scrim-to) 37.6%, transparent) 41.7%,
+    color-mix(in oklab, var(--scrim-to) 50%, transparent) 50%,
+    color-mix(in oklab, var(--scrim-to) 62.4%, transparent) 58.3%,
+    color-mix(in oklab, var(--scrim-to) 74.1%, transparent) 66.7%,
+    color-mix(in oklab, var(--scrim-to) 84.4%, transparent) 75%,
+    color-mix(in oklab, var(--scrim-to) 92.6%, transparent) 83.3%,
+    color-mix(in oklab, var(--scrim-to) 98%, transparent) 91.7%,
+    color-mix(in oklab, var(--scrim-to) 100%, transparent) 100%
+  );
+}

@@ -1,0 +1,10 @@
+---
+interface Props {
+  href: string;
+  "data-drawing"?: string;
+}
+---
+
+<a class="text-link" target="_blank" rel="noopener noreferrer" {...Astro.props}>
+  <slot />
+</a>
