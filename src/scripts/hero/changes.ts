@@ -1,4 +1,4 @@
-import { $$, clamp } from "../dom";
+import { $$, clamp, isTouch } from "../dom";
 import { chance } from "./fray";
 import type { Layer } from "./layer";
 import { KNOTS, type Line } from "./lines";
@@ -10,6 +10,7 @@ const FALL = 0.55;
 export const FLOOR = 60;
 const SMOKE = { shift: 150, blur: 7, rise: 46 };
 const TEAR = 300;
+const SMOKE_NAME = isTouch ? "haze" : "smoke";
 
 type Span = [from: number, to: number];
 type Effect = (layer: Layer, isLeaving: boolean) => void;
@@ -29,12 +30,14 @@ const dive: Effect = (layer) =>
 
 export function smokeOver(layer: Layer, art: SVGElement, lift: number) {
   const gone = 1 - layer.seen;
-  const [shift, blur] = filterPart(layer, "smoke");
-  shift.setAttribute("scale", `${SMOKE.shift * gone}`);
-  blur.setAttribute("stdDeviation", `${SMOKE.blur * gone}`);
+  const parts = filterPart(layer, SMOKE_NAME);
+  parts.at(-1)!.setAttribute("stdDeviation", `${SMOKE.blur * gone}`);
+  if (!isTouch) {
+    parts[0].setAttribute("scale", `${SMOKE.shift * gone}`);
+  }
   const rise = SMOKE.rise * gone * lift;
   art.setAttribute("transform", `translate(0 ${rise})`);
-  art.setAttribute("filter", `url(#smoke-${layer.slot})`);
+  art.setAttribute("filter", `url(#${SMOKE_NAME}-${layer.slot})`);
   art.style.opacity = `${layer.seen ** 1.3}`;
 }
 

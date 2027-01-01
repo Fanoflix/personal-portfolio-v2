@@ -1,4 +1,4 @@
-import { $ } from "../dom";
+import { $, isTouch } from "../dom";
 import type { Drawing, Picture } from "./drawings";
 import { shadowOf } from "./lettering";
 import { type Bit, put } from "./wreck";
@@ -137,6 +137,9 @@ export class Layer {
   }
 
   private cast(place: DOMMatrix) {
+    if (isTouch) {
+      return;
+    }
     const { picture, letters, shape } = this.drawing!;
     const { x, y, width, height, id } = picture;
     if (!this.moving) {

@@ -26,6 +26,7 @@ const line = new HorizonLine(root, $(".hero-text", root), rest, {
     guide.follow(ground, middle);
   },
   start: () => flare?.queue(),
+  settle: () => flare?.hold(),
   ready() {
     root.classList.add("ready");
     canHover = true;
@@ -51,6 +52,7 @@ let isGuided = false;
 let canHover = false;
 
 const words = $$("[data-drawing]", root);
+const home = $("[data-home]", root);
 const nameOf = (element: HTMLElement) =>
   element.dataset.tip ?? element.textContent!.trim().replace(/\.$/, "");
 
@@ -64,7 +66,7 @@ const guide = new Guide($(".guide", root), ["Ammar", ...words.map(nameOf)], {
 });
 const tour = new Tour(
   $$("h1 [data-drawing]", root).length,
-  visit,
+  (stop) => reveal(words[stop - 1] ?? null, stop > 0),
   () =>
     !document.hidden &&
     drawings.size > 0 &&
@@ -72,8 +74,9 @@ const tour = new Tour(
 );
 
 const drawnWord = (target: EventTarget | null) =>
-  (target as Element | null)?.closest<HTMLElement>(".hero [data-drawing]") ??
-  null;
+  (target as Element | null)?.closest<HTMLElement>(
+    ".hero :is([data-drawing], [data-home])",
+  ) ?? null;
 
 function show() {
   const drawing = word && drawings.get(word.dataset.drawing!);
@@ -81,6 +84,7 @@ function show() {
   words.forEach((each) =>
     each.classList.toggle("on", (isGuided || isTouch) && each === word),
   );
+  home.classList.toggle("on", isGuided && !word);
   guide.mark(word ? words.indexOf(word) + 1 : 0);
   shown.dress(look);
   line.draw(shown);
@@ -106,7 +110,7 @@ function open() {
 
 function reveal(next: HTMLElement | null, byGuide: boolean) {
   clearTimeout(leaving);
-  word = next;
+  word = next === home ? null : next;
   isGuided = byGuide;
   show();
 }
@@ -196,7 +200,7 @@ whenIdle(async () => {
 if (import.meta.env.DEV) {
   const { tune } = await import("./tuner");
   let last: HTMLElement | null = null;
-  const home = () => reveal(null, false);
+  const goHome = () => reveal(null, false);
   tune({
     dress,
     show(what) {
@@ -206,7 +210,7 @@ if (import.meta.env.DEV) {
       flare?.point(what === "cursor");
       last = word ?? last;
       if (what !== "last") {
-        home();
+        goHome();
       } else if (last) {
         enter(last);
       }
@@ -217,11 +221,11 @@ if (import.meta.env.DEV) {
     },
     enter() {
       tour.stop();
-      home();
+      goHome();
       open();
     },
     guide() {
-      home();
+      goHome();
       tour.start({ ...look, tourWait: 300 });
     },
     back() {

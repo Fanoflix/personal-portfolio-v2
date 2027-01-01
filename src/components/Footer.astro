@@ -53,24 +53,52 @@ const PANES = [
   </div>
 
   <div class="stage">
-    <div class="surface"></div>
-    <button class="signature" aria-label="Play the logo animation">
-      <Logo />
-      <span>made with love</span>
-    </button>
+    <canvas class="dawn" aria-hidden="true"></canvas>
+    <svg class="cliff" aria-hidden="true">
+      <filter
+        id="worn"
+        color-interpolation-filters="sRGB"
+        x="0"
+        y="-20%"
+        width="100%"
+        height="140%"
+      >
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency=".05 .35"
+          numOctaves="3"
+          seed="4"
+        ></feTurbulence>
+        <feComponentTransfer result="worn">
+          <feFuncA type="linear"></feFuncA>
+        </feComponentTransfer>
+        <feComposite in="SourceGraphic" in2="worn" operator="in"></feComposite>
+      </filter>
+      <path class="rock"></path>
+      <g filter="url(#worn)">
+        <path class="rim"></path>
+        <path class="splinters"></path>
+      </g>
+    </svg>
     <div class="panes">
       <canvas aria-hidden="true"></canvas>
       <ul>
         {PANES.map(({ text, href, picture }) => (
           <li tabindex={href ? undefined : "0"} {...picture}>
-            {href ? <OutLink {href} {text} /> : text}
+            {href ? <OutLink {href} {text} /> : <span>{text}</span>}
           </li>
         ))}
       </ul>
     </div>
   </div>
 
-  <h2>Stuff I have made for fun</h2>
+  <div class="ending">
+    <button class="signature" aria-label="Play the logo animation">
+      <span>crafted with love</span>
+      <Logo />
+    </button>
+    <h2>Stuff I made for fun</h2>
+  </div>
 </footer>
 
 <script>
@@ -84,94 +112,65 @@ const PANES = [
 
 <style>
   footer {
-    --big: 36px;
-    --horizon: 196px;
+    --big: 24px;
+    --row: 26px;
+    --side: max(0px, (100% - var(--page)) / 2);
+    --horizon: 260px;
+    --under: 82px;
+    --from: 56%;
     position: relative;
-    margin-top: 40px;
     overflow: hidden;
   }
 
   .stage {
     position: relative;
     isolation: isolate;
-    height: 690px;
+    height: 674px;
     overflow: hidden;
     background: var(--bg);
   }
 
-  .stage::before {
-    content: "";
+  .dawn,
+  .cliff {
     position: absolute;
-    z-index: 1;
-    inset: -10%;
-    background:
-      radial-gradient(
-        45% 190px at 6% calc(var(--horizon) + 6%),
-        #0c0a095e,
-        transparent 70%
-      ),
-      radial-gradient(
-        45% 190px at 94% calc(var(--horizon) + 6%),
-        #0f172a5e,
-        transparent 70%
-      );
-    filter: blur(66px);
-    pointer-events: none;
-  }
-
-  .stage::after {
-    content: "";
-    position: absolute;
-    z-index: 3;
     inset: 0;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    opacity: 0.2;
-    mix-blend-mode: overlay;
-    pointer-events: none;
-  }
-
-  .surface {
-    position: absolute;
-    z-index: 2;
-    top: var(--horizon);
-    left: -10%;
-    width: 120%;
+    width: 100%;
     height: 100%;
-    border-top: 1px solid #e2e8f0;
-    background: var(--bg);
-    box-shadow:
-      0 0 9px #e2e8f0e6,
-      0 0 36px #cbd5e18c,
-      0 0 114px 18px #cbd5e147;
+    opacity: 0;
+    transition: opacity var(--move);
     pointer-events: none;
   }
 
-  :global([data-theme="light"]) .stage::before,
-  :global([data-theme="light"]) .stage::after {
-    display: none;
+  footer:global(.is-lit) :is(.dawn, .cliff) {
+    opacity: 1;
   }
 
-  :global([data-theme="light"]) .surface {
-    border-color: var(--line);
-    box-shadow: none;
+  .rock {
+    fill: var(--bg);
+  }
+
+  .rim,
+  .splinters {
+    fill: var(--soft);
+  }
+
+  :global([data-theme="light"]) .dawn {
+    visibility: hidden;
   }
 
   .signature {
-    position: absolute;
-    z-index: 5;
-    top: 68px;
-    left: 50%;
     display: flex;
+    flex-direction: row-reverse;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
     color: var(--text);
     font-size: var(--t-sm);
     line-height: var(--l-sm);
     white-space: nowrap;
     -webkit-touch-callout: none;
-    translate: -50% 0;
     transition: color var(--fade);
     user-select: none;
+    pointer-events: auto;
   }
 
   .signature:hover {
@@ -179,8 +178,8 @@ const PANES = [
   }
 
   .signature :global(.logo) {
-    width: 24px;
-    height: 32px;
+    width: 21px;
+    height: 28px;
   }
 
   .panes {
@@ -194,10 +193,23 @@ const PANES = [
     inset: 0;
     width: 100%;
     height: 100%;
+    opacity: 0;
+    transition: opacity var(--move);
+  }
+
+  .panes canvas:global(.ready) {
+    opacity: 1;
+  }
+
+  ul {
+    position: absolute;
+    inset: 0 0 var(--under) var(--from);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   li {
-    position: absolute;
+    position: relative;
     display: flex;
     align-items: end;
     padding: 0 24px 26px;
@@ -229,12 +241,14 @@ const PANES = [
   }
 
   .facts {
-    --side: max(0px, (100% - var(--page)) / 2);
     position: absolute;
     z-index: 3;
-    bottom: calc(var(--big) * 0.74 + 60px);
+    top: var(--horizon);
+    bottom: var(--under);
     left: calc(var(--side) + var(--gutter));
-    width: calc(39% - var(--side) - var(--gutter) - 56px);
+    display: grid;
+    align-content: center;
+    width: min(480px, var(--from) - var(--side) - var(--gutter) - 40px);
     font-variant-numeric: tabular-nums;
   }
 
@@ -305,21 +319,29 @@ const PANES = [
     gap: 22px;
   }
 
-  h2 {
+  .ending {
     position: absolute;
-    z-index: 2;
-    right: 0;
-    bottom: 0;
-    left: calc(var(--panes-start, 39%) + 14px);
+    z-index: 5;
+    right: var(--row);
+    bottom: var(--row);
+    left: calc(var(--side) + var(--gutter));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px 16px;
+    pointer-events: none;
+  }
+
+  h2 {
     height: calc(var(--big) * 0.74);
+    margin-left: auto;
     color: var(--faint);
     font-size: var(--big);
     font-weight: 650;
     line-height: calc(var(--big) * 0.74);
     letter-spacing: -0.045em;
-    text-indent: -0.05em;
     white-space: nowrap;
-    pointer-events: none;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -355,20 +377,38 @@ const PANES = [
 
   @media (min-width: 861px) and (max-width: 1679px) {
     li {
-      padding-inline: 14px;
+      padding-inline: 12px;
       font-size: var(--t-md);
+    }
+  }
+
+  @media (min-width: 861px) and (max-width: 1279px) {
+    li {
+      padding-inline: 10px 0;
+    }
+  }
+
+  @media (min-width: 1680px) and (max-width: 2199px) {
+    li {
+      padding-inline: 18px;
+    }
+  }
+
+  @media (min-width: 861px) and (max-width: 1399px) {
+    li > :global(*) {
+      max-width: 100px;
     }
   }
 
   @media (min-width: 1100px) {
     footer {
-      --big: 44px;
+      --big: 28px;
     }
   }
 
   @media (min-width: 1280px) {
     footer {
-      --big: 52px;
+      --big: 32px;
     }
   }
 
@@ -380,17 +420,19 @@ const PANES = [
 
   @media (min-width: 1440px) {
     footer {
-      --big: 56px;
+      --big: 34px;
     }
   }
 
   @media (min-width: 1680px) {
     footer {
-      --big: 68px;
+      --big: 40px;
+      --row: 30px;
+      --under: 90px;
     }
 
     .stage {
-      height: 810px;
+      height: 774px;
     }
 
     .email {
@@ -402,31 +444,31 @@ const PANES = [
     dl > div {
       padding-block: 12px;
     }
-
-    h2 {
-      left: calc(var(--panes-start, 39%) + 24px);
-    }
   }
 
   @media (min-width: 2200px) {
     footer {
-      --big: 84px;
+      --big: 50px;
+      --row: 36px;
+      --under: 108px;
+      --horizon: 340px;
     }
 
     .stage {
-      height: 950px;
+      height: 974px;
     }
   }
 
   @media (min-width: 2800px) {
     footer {
-      --big: 100px;
+      --big: 60px;
+      --under: 112px;
     }
   }
 
   @media (max-width: 1279px) {
-    .facts {
-      width: calc(43% - var(--gutter) - 32px);
+    footer {
+      --from: 50%;
     }
 
     .email {
@@ -436,16 +478,15 @@ const PANES = [
 
   @media (max-width: 860px) {
     footer {
-      --big: 30px;
-      --horizon: 170px;
+      --big: 22px;
+      --row: 20px;
+      --horizon: 180px;
+      --under: 66px;
+      --from: 0px;
     }
 
     .stage {
-      height: 680px;
-    }
-
-    .signature {
-      top: 56px;
+      height: 610px;
     }
 
     li {
@@ -458,8 +499,13 @@ const PANES = [
       padding-left: var(--gutter);
     }
 
+    ul {
+      grid-template: 52fr 48fr / repeat(2, minmax(0, 1fr));
+    }
+
     .facts {
       position: static;
+      display: block;
       width: auto;
       padding: 0 var(--gutter) 8px;
     }
@@ -467,15 +513,11 @@ const PANES = [
     .email {
       font-size: var(--t-2xl);
     }
-
-    h2 {
-      left: var(--gutter);
-    }
   }
 
   @media (max-width: 379px) {
     footer {
-      --big: 27px;
+      --under: 96px;
     }
   }
 </style>

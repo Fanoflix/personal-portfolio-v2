@@ -69,9 +69,15 @@ export class Painter {
     readonly gl: WebGL2RenderingContext,
     private program: WebGLProgram,
     private maxDensity: number,
+    private backdrop: readonly number[],
   ) {}
 
-  static create(canvas: HTMLCanvasElement, body: string, maxDensity = 2) {
+  static create(
+    canvas: HTMLCanvasElement,
+    body: string,
+    maxDensity = 2,
+    backdrop: readonly number[] = [0, 0, 0, 0],
+  ) {
     const gl = canvas.getContext("webgl2", { antialias: false });
     if (!gl) {
       return null;
@@ -85,7 +91,7 @@ export class Painter {
     );
     gl.enableVertexAttribArray(0);
     gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    return new Painter(canvas, gl, program, maxDensity);
+    return new Painter(canvas, gl, program, maxDensity, backdrop);
   }
 
   resize() {
@@ -125,12 +131,25 @@ export class Painter {
     gl.uniform1i(this.place(name), slot.unit);
   }
 
-  draw(uniforms: Record<string, Uniform>) {
+  draw(uniforms: Record<string, Uniform>, depth = Infinity) {
     const shared = { size: [this.width, this.height], dpr: this.density };
     Object.entries({ ...shared, ...uniforms }).forEach(([name, value]) =>
       this.set(name, value),
     );
+    this.fence(depth);
     this.gl.drawArrays(this.gl.TRIANGLES, 0, 3);
+  }
+
+  private fence(depth: number) {
+    const { gl } = this;
+    const { width, height } = this.canvas;
+    const tall = Math.min(height, Math.ceil(depth * this.density));
+    const [red, green, blue, alpha] = this.backdrop;
+    gl.disable(gl.SCISSOR_TEST);
+    gl.clearColor(red, green, blue, alpha);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.SCISSOR_TEST);
+    gl.scissor(0, height - tall, width, tall);
   }
 
   destroy() {

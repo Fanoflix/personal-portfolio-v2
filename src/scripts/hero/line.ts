@@ -1,4 +1,4 @@
-import { $, $$, clamp, isCalm, mix, whenIdle } from "../dom";
+import { $, $$, clamp, isCalm, isTouch, mix, whenIdle } from "../dom";
 import { easeOut, expoOut } from "../motion";
 import { Loop } from "../motion";
 import { arrive, paceOf } from "./arrival";
@@ -40,6 +40,7 @@ interface Hooks {
   shift: (horizon: Horizon) => void;
   start: () => void;
   ready: () => void;
+  settle: () => void;
 }
 
 const UNLIT = 0.5;
@@ -226,7 +227,7 @@ export class HorizonLine {
     other.from = other.seen;
     Object.assign(horizon, { now: other, past: before });
     this.place(other);
-    if (target.isPlanted && other.seen < HALF_GONE) {
+    if (target.isPlanted && other.seen < HALF_GONE && !isTouch) {
       this.comeBack(before, other);
       return;
     }
@@ -308,7 +309,9 @@ export class HorizonLine {
     ground.since = -1;
     this.reshape();
     this.sway.wake();
-    if (!isPlanted) {
+    this.root.classList.remove("is-moving");
+    this.hooks.settle();
+    if (!isPlanted && !isTouch) {
       const blade = bladeFor(now, ground, this.look);
       whenIdle(() => void wreck(blade));
     }
@@ -444,8 +447,17 @@ export class HorizonLine {
     const { middle, base, reach, ground } = this.horizon;
     const { long, bold, jag, dentLoose } = this.look;
     const half = (reach * long) / 100;
-    const ridge = { middle, base, half, bold, jag: jag / 100, ground };
-    this.thread.setAttribute("d", ridgePath(ridge));
+    const ridge = { middle, base, half, bold, jag: jag / 100 };
+    this.thread.setAttribute(
+      "d",
+      ridgePath({
+        ...ridge,
+        corners: cornersOf(ground)
+          .flat()
+          .map(([x]) => x),
+        heightAt: (x) => groundAt(x, ground),
+      }),
+    );
     this.loose.setAttribute(
       "d",
       looseEnds(ground, base, dentLoose / 100, bold + LOOSE_WIDTH),
@@ -500,6 +512,7 @@ export class HorizonLine {
 
   private animate(duration: number, step: (share: number) => void) {
     const start = performance.now();
+    this.root.classList.add("is-moving");
     cancelAnimationFrame(this.frame);
     const run = (now: number) => {
       const share = isCalm ? 1 : clamp((now - start) / duration, 0, 1);

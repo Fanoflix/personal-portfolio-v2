@@ -1,4 +1,4 @@
-import { $, $$, isCalm } from "../dom";
+import { $, $$, isCalm, isTouch } from "../dom";
 import { Painter } from "../gl";
 import { mediaElement, mediaOf, play } from "../media";
 import { Glide, Loop } from "../motion";
@@ -7,11 +7,13 @@ import { PANES_SHADER } from "./shader";
 
 type Box = [left: number, top: number, right: number, bottom: number];
 
-const WIDENED = 1.65;
+const WIDENED = 1.5;
 const FILM_PANE = 1;
 const CAMP_PANE = 3;
 const SECONDS = 0.23;
 const SMALL = 861;
+const DENSITY = isTouch ? 1.5 : 2;
+const LEAST_GAP = isTouch ? 1 / 32 : 0;
 const CAMP_VIEW = {
   dark: [0.452, 0.555, 0.5, 0],
   light: [0.5, 0.64, 0.35, 0],
@@ -24,7 +26,7 @@ const VIEWS = [
 
 export class Panes {
   private items: HTMLElement[];
-  private title: HTMLElement;
+  private list: HTMLElement;
   private widths: Glide[];
   private powers: Glide[];
   private heat = new Glide(0, SECONDS);
@@ -32,19 +34,21 @@ export class Panes {
   private loop: Loop;
   private width = 0;
   private start = 0;
+  private offset = 0;
   private ends = 0;
   private picked = -1;
   private age = 0;
+  private waited = 0;
   private isReady = false;
   private loading = 0;
 
   private constructor(
-    private footer: HTMLElement,
+    footer: HTMLElement,
     private painter: Painter,
-    canvas: HTMLCanvasElement,
+    private canvas: HTMLCanvasElement,
   ) {
     this.items = $$(".panes li", footer);
-    this.title = $("h2", footer);
+    this.list = $(".panes ul", footer);
     this.widths = this.items.map(() => new Glide(1, SECONDS));
     this.powers = this.items.map(() => new Glide(0, SECONDS));
     this.loop = new Loop(canvas, (gap) => this.draw(gap));
@@ -56,7 +60,7 @@ export class Panes {
 
   static create(footer: HTMLElement) {
     const canvas = $<HTMLCanvasElement>(".panes canvas", footer);
-    const painter = Painter.create(canvas, PANES_SHADER);
+    const painter = Painter.create(canvas, PANES_SHADER, DENSITY);
     return painter && new Panes(footer, painter, canvas);
   }
 
@@ -88,12 +92,12 @@ export class Panes {
   }
 
   private resize() {
-    const [width, height] = this.painter.resize();
-    const isSmall = width < SMALL;
+    const [width] = this.painter.resize();
+    const { left, height } = this.list.getBoundingClientRect();
     this.width = width;
-    this.ends = height - this.title.offsetHeight - (isSmall ? 22 : 34);
-    this.start = isSmall ? 0 : Math.round(width * (width < 1280 ? 0.43 : 0.48));
-    this.footer.style.setProperty("--panes-start", `${this.start}px`);
+    this.offset = left - this.canvas.getBoundingClientRect().left;
+    this.start = Math.round(this.offset);
+    this.ends = Math.round(height);
     this.aim();
   }
 
@@ -137,7 +141,13 @@ export class Panes {
     this.loop.wake();
   }
 
-  private draw(gap: number) {
+  private draw(passed: number) {
+    this.waited += passed;
+    if (this.waited < LEAST_GAP) {
+      return true;
+    }
+    const gap = this.waited;
+    this.waited = 0;
     this.age += gap;
     const isMoving = [this.heat, ...this.widths, ...this.powers]
       .map((glide) => glide.tick(gap))
@@ -155,7 +165,8 @@ export class Panes {
       uniforms[`pane${index}`] = box;
       uniforms[`view${index}`] = views[index];
       Object.assign(this.items[index].style, {
-        left: `${left}px`,
+        position: "absolute",
+        left: `${left - this.offset}px`,
         top: `${top}px`,
         width: `${right - left}px`,
         height: `${bottom - top}px`,
@@ -170,6 +181,7 @@ export class Panes {
       light: currentTheme() === "light" ? 1 : 0,
       ...uniforms,
     });
+    this.canvas.classList.add("ready");
     return isMoving || !isCalm;
   }
 
@@ -190,8 +202,6 @@ export class Panes {
       item.addEventListener("focusin", () => this.pick(index));
       item.addEventListener("focusout", () => this.pick(-1));
     });
-    $(".panes ul", this.footer).addEventListener("pointerleave", () =>
-      this.pick(-1),
-    );
+    this.list.addEventListener("pointerleave", () => this.pick(-1));
   }
 }
