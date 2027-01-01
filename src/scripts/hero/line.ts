@@ -77,6 +77,7 @@ export class HorizonLine {
   private frame = 0;
   private isOpening = false;
   private isReturning = false;
+  jolt = 0;
   private isStruck = false;
   private streak = "";
   private sway: Loop;
@@ -203,13 +204,13 @@ export class HorizonLine {
     this.hooks.fog(true);
     if (this.isOpening) {
       this.horizon.now.calm();
-      this.root.style.translate = "";
+      this.shakeTo(0);
       this.hooks.ready();
     }
     if (this.isReturning) {
       this.streak = "";
       this.layers.forEach((layer) => layer.calm());
-      this.root.style.translate = "";
+      this.shakeTo(0);
     }
     this.isOpening = this.isReturning = false;
     this.light(1, 1);
@@ -301,7 +302,7 @@ export class HorizonLine {
     this.threads.clear();
     this.hollow.setAttribute("d", "");
     this.outline.setAttribute("d", "");
-    this.root.style.translate = "";
+    this.shakeTo(0);
     const { isPlanted, wreck } = now.drawing!;
     ground.share = Number(isPlanted);
     ground.since = -1;
@@ -349,6 +350,11 @@ export class HorizonLine {
     });
   }
 
+  private shakeTo(jolt: number) {
+    this.jolt = jolt;
+    this.root.style.translate = jolt ? `0 ${jolt.toFixed(2)}px` : "";
+  }
+
   private quake(since: number) {
     const { ground } = this.horizon;
     const force = this.look.hitForce / 100;
@@ -366,8 +372,7 @@ export class HorizonLine {
       force *
       Math.exp(-since / SHAKE_CALMS) *
       Math.cos(since * SHAKE_TURNS);
-    this.root.style.translate =
-      since < SHAKE_ENDS ? `0 ${jolt.toFixed(2)}px` : "";
+    this.shakeTo(since < SHAKE_ENDS ? jolt : 0);
     ground.share = giving(since);
     Object.assign(ground, { since, force });
   }

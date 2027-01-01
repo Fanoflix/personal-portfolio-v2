@@ -122,7 +122,7 @@ const FADE_STOPS = Array.from({ length: 13 }, (_, i) => {
 });
 ---
 
-<header class="hero opening" id="home">
+<header class="hero" id="home">
   <canvas class="sky" aria-hidden="true"></canvas>
   <canvas class="flare" aria-hidden="true"></canvas>
   <svg class="horizon-line" aria-hidden="true">
@@ -907,7 +907,7 @@ const FADE_STOPS = Array.from({ length: 13 }, (_, i) => {
     inset: -12px -0.22em;
   }
 
-  .hero:not(.opening) h1 i:hover,
+  h1 i.hovered,
   h1 i.on {
     color: var(--soft);
   }

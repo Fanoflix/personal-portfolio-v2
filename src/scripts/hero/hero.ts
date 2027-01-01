@@ -28,7 +28,7 @@ const line = new HorizonLine(root, $(".hero-text", root), rest, {
   start: () => flare?.queue(),
   ready() {
     root.classList.add("ready");
-    allowHover();
+    canHover = true;
     tour.start(look);
   },
 });
@@ -44,6 +44,7 @@ const flare: Flare | null = Flare.create(
 
 let drawings = new Map<string, Drawing>();
 let word: HTMLElement | null = null;
+let hovered: HTMLElement | null = null;
 let look = LOOK;
 let leaving = 0;
 let isGuided = false;
@@ -71,7 +72,8 @@ const tour = new Tour(
 );
 
 const drawnWord = (target: EventTarget | null) =>
-  (target as Element).closest<HTMLElement>(".hero [data-drawing]");
+  (target as Element | null)?.closest<HTMLElement>(".hero [data-drawing]") ??
+  null;
 
 function show() {
   const drawing = word && drawings.get(word.dataset.drawing!);
@@ -97,23 +99,8 @@ function dress(next: Look) {
   show();
 }
 
-function wake({ target, pointerType }: PointerEvent) {
-  root.classList.remove("opening");
-  const next = drawnWord(target);
-  if (next && next !== word && pointerType === "mouse") {
-    enter(next);
-  }
-}
-
-function allowHover() {
-  canHover = true;
-  root.addEventListener("pointermove", wake, { once: true });
-}
-
 function open() {
   canHover = false;
-  root.removeEventListener("pointermove", wake);
-  root.classList.add("opening");
   line.open();
 }
 
@@ -140,17 +127,35 @@ function leave() {
   }
 }
 
-root.addEventListener("pointerover", ({ target, pointerType }) => {
-  const next = drawnWord(target);
-  if (canHover && next && pointerType === "mouse") {
-    enter(next);
+function hover(next: HTMLElement | null) {
+  if (next === hovered) {
+    return;
   }
-});
-root.addEventListener("pointerout", ({ target, pointerType }) => {
-  if (canHover && drawnWord(target) && pointerType === "mouse") {
+  hovered?.classList.remove("hovered");
+  next?.classList.add("hovered");
+  hovered = next;
+  if (next) {
+    enter(next);
+  } else {
     leave();
   }
-});
+}
+
+function point({ target, clientX, clientY, pointerType }: PointerEvent) {
+  if (!canHover || pointerType !== "mouse") {
+    return;
+  }
+  const { jolt } = line;
+  hover(
+    drawnWord(
+      jolt ? document.elementFromPoint(clientX, clientY + jolt) : target,
+    ),
+  );
+}
+
+root.addEventListener("pointerover", point);
+root.addEventListener("pointermove", point);
+root.addEventListener("pointerleave", () => hover(null));
 root.addEventListener("focusin", ({ target }) => {
   const next = drawnWord(target);
   if (next) {
