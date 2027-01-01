@@ -6,6 +6,5 @@ public
 src/vendor
 yarn.lock
 src/assets/drawings.json
-src/assets/mark.json
 src/assets/monument.json
 src/assets/wrecks.json
