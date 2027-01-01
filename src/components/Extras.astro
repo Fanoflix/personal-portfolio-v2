@@ -1,0 +1,64 @@
+---
+import "@/styles/extras.css";
+
+import { filmData, shotData } from "@/content/media";
+import { PROJECTS } from "@/content/projects";
+
+import OutLink from "./OutLink.astro";
+import SectionTitle from "./SectionTitle.astro";
+import Tags from "./Tags.astro";
+
+const projects = PROJECTS.map(({ films = [], shots = [], ...project }) => ({
+  ...project,
+  media: [...films.map(filmData), ...shots.map(shotData)],
+}));
+---
+
+<section class="wrap" id="extras">
+  <SectionTitle
+    title="Extras."
+    subtitle="Proof of concepts. Tools. Anything really. Fun stuff."
+  />
+  <ul class="grid">
+    {projects.map(({ figure, name, line, tags, link, media }) => (
+      <li
+        class:list={["cell", figure, { "has-media": media.length }]}
+        tabindex={link ? undefined : "0"}
+      >
+        <div class="figure" data-figure={figure} />
+        {media.length > 0 && (
+          <div class="media">
+            {media.map((data, index) => (
+              <div
+                class:list={["shot", { "is-shown": index === 0 }]}
+                {...data}
+              />
+            ))}
+          </div>
+        )}
+        <div class="words">
+          <h3>{link ? <OutLink href={link} text={name} /> : name}</h3>
+          <p>{line}</p>
+          <Tags names={tags} />
+        </div>
+        {media.length > 1 && (
+          <div class="picks">
+            {media.map((_, index) => (
+              <button
+                aria-label={`${name}, picture ${index + 1}`}
+                aria-pressed={index === 0 ? "true" : "false"}
+              />
+            ))}
+          </div>
+        )}
+      </li>
+    ))}
+    <li class="cell hatch" aria-hidden="true"></li>
+  </ul>
+</section>
+
+<script>
+  import { $, whenNear } from "@/scripts/dom";
+
+  whenNear($("#extras"), () => import("@/scripts/extras/grid"));
+</script>

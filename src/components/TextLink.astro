@@ -1,0 +1,16 @@
+---
+interface Props {
+  href: string;
+  "data-drawing"?: string;
+}
+
+const text = (await Astro.slots.render("default")).trim();
+---
+
+<a
+  class="text-link"
+  target="_blank"
+  rel="noopener noreferrer"
+  {...Astro.props}
+  set:html={text}
+/>

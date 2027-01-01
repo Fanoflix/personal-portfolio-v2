@@ -1,0 +1,965 @@
+---
+import diablo from "@/assets/brand/diablo4.png";
+import warcraft from "@/assets/brand/wow100x100.png";
+import { LINKS } from "@/content/site";
+
+import Game from "./Game.astro";
+import TextLink from "./TextLink.astro";
+import Tuner from "./Tuner.astro";
+
+const WORDS = [
+  { text: "Engineer.", drawing: "engine", strength: 46 },
+  { text: "Frontend.", drawing: "portal", strength: 38 },
+  { text: "Product.", drawing: "scroll", strength: 30 },
+  { text: "Tinkerer.", drawing: "anvil", strength: 23 },
+  { text: "Designer.", drawing: "nib", strength: 17 },
+];
+
+const SLOTS = ["a", "b"];
+const SIZES = [
+  { name: "", size: 1 },
+  { name: "-fine", size: 0.55 },
+];
+
+const FILTER_ROOM = { x: "-12%", y: "-12%", width: "124%", height: "124%" };
+const WOBBLE = {
+  type: "fractalNoise",
+  baseFrequency: ".07",
+  numOctaves: "3",
+  seed: "4",
+} as const;
+const SHIFT = {
+  in: "SourceGraphic",
+  in2: "grain",
+  xChannelSelector: "R",
+  yChannelSelector: "G",
+} as const;
+
+const BURNS = [
+  { id: "burn", near: 1.6, mid: 5, far: 13 },
+  { id: "glint", near: 1, mid: 2.6, far: 6.5 },
+];
+
+const GLOWS = [
+  {
+    id: "lamp",
+    stops: [
+      ["0", "var(--lamp)", ".42"],
+      [".4", "var(--lamp)", ".17"],
+      ["1", "var(--lamp)", "0"],
+    ],
+  },
+  {
+    id: "blood",
+    stops: [
+      ["0", "#ff5a48", ".4"],
+      [".4", "#e01a14", ".17"],
+      ["1", "#e01a14", "0"],
+    ],
+  },
+  {
+    id: "arcane",
+    stops: [
+      ["0", "#b08cff", ".62"],
+      [".34", "#6c33ff", ".28"],
+      ["1", "#6c33ff", "0"],
+    ],
+  },
+  {
+    id: "fel",
+    stops: [
+      ["0", "#5dffa2", ".46"],
+      [".5", "#12b85a", ".24"],
+      ["1", "#12b85a", "0"],
+    ],
+  },
+  {
+    id: "gold",
+    stops: [
+      ["0", "#ffd976", ".55"],
+      [".36", "#ff9d1c", ".24"],
+      ["1", "#ff9d1c", "0"],
+    ],
+  },
+  {
+    id: "gold-star",
+    stops: [
+      ["0", "#ffdf85", ".95"],
+      [".45", "#f0a21c", ".8"],
+      ["1", "#7c3f02", ".7"],
+    ],
+  },
+  {
+    id: "arcane-core",
+    stops: [
+      ["0", "#a978ff", ".95"],
+      [".4", "#6a2cf0", ".9"],
+      ["1", "#2a0c78", ".9"],
+    ],
+  },
+  {
+    id: "royal",
+    stops: [
+      ["0", "#b57bff", ".6"],
+      [".36", "#7a2ff0", ".27"],
+      ["1", "#7a2ff0", "0"],
+    ],
+  },
+  {
+    id: "ember-steel",
+    stops: [
+      ["0", "#fff6dc", "1"],
+      [".4", "#ffb44f", "1"],
+      ["1", "#e8480f", ".95"],
+    ],
+  },
+];
+
+const FADE_STOPS = Array.from({ length: 13 }, (_, i) => {
+  const at = i / 12;
+  const inward = Math.min(1, (1 - Math.abs(at * 2 - 1)) / 0.58);
+  return { at, opacity: (inward ** 2 * (3 - 2 * inward)).toFixed(3) };
+});
+---
+
+<header class="hero" id="home">
+  <canvas class="sky" aria-hidden="true"></canvas>
+  <canvas class="flare" aria-hidden="true"></canvas>
+  <svg class="horizon-line" aria-hidden="true">
+    <defs>
+      <linearGradient id="line-fade" gradientUnits="userSpaceOnUse">
+        {FADE_STOPS.map(({ at, opacity }) => (
+          <stop offset={at} stop-color="var(--soft)" stop-opacity={opacity} />
+        ))}
+      </linearGradient>
+      <radialGradient id="frost">
+        <stop stop-color="#5b94ff" stop-opacity=".62"></stop>
+        <stop offset=".3" stop-color="#1d4dff" stop-opacity=".26"></stop>
+        <stop offset="1" stop-color="#1d4dff" stop-opacity="0"></stop>
+      </radialGradient>
+      <radialGradient id="ember">
+        <stop stop-color="#ff7a3c" stop-opacity=".6"></stop>
+        <stop offset=".3" stop-color="#ff2d12" stop-opacity=".24"></stop>
+        <stop offset="1" stop-color="#ff2d12" stop-opacity="0"></stop>
+      </radialGradient>
+      <radialGradient id="ember-iris">
+        <stop stop-color="#fff0cf"></stop>
+        <stop offset=".12" stop-color="#ffb066"></stop>
+        <stop offset=".34" stop-color="#f4410f" stop-opacity=".92"></stop>
+        <stop offset=".7" stop-color="#6d0f03" stop-opacity=".72"></stop>
+        <stop offset="1" stop-color="#1a0201" stop-opacity=".4"></stop>
+      </radialGradient>
+      <radialGradient id="frost-table" cx=".45" cy=".72" r=".8">
+        <stop stop-color="#7fb0ff"></stop>
+        <stop offset=".3" stop-color="#2a63ff"></stop>
+        <stop offset=".75" stop-color="#0d2b9e"></stop>
+        <stop offset="1" stop-color="#071446"></stop>
+      </radialGradient>
+      {GLOWS.map(({ id, stops }) => (
+        <radialGradient id={id}>
+          {stops.map(([offset, color, opacity]) => (
+            <stop offset={offset} stop-color={color} stop-opacity={opacity} />
+          ))}
+        </radialGradient>
+      ))}
+      {SIZES.map(({ name, size }) => (
+        <Fragment>
+          <filter
+            id={`bend${name}`}
+            color-interpolation-filters="sRGB"
+            {...FILTER_ROOM}
+          >
+            <feTurbulence
+              {...WOBBLE}
+              baseFrequency={0.07 / size}
+              result="grain"
+            ></feTurbulence>
+            <feDisplacementMap
+              {...SHIFT}
+              class="wobble"
+              data-size={size}
+            ></feDisplacementMap>
+          </filter>
+          <filter
+            id={`rough${name}`}
+            color-interpolation-filters="sRGB"
+            {...FILTER_ROOM}
+          >
+            <feTurbulence
+              {...WOBBLE}
+              baseFrequency={0.07 / size}
+              result="grain"
+            ></feTurbulence>
+            <feDisplacementMap
+              {...SHIFT}
+              class="wobble"
+              data-size={size}
+            ></feDisplacementMap>
+            <feGaussianBlur
+              class="soften"
+              data-size={size}
+              result="line"
+            ></feGaussianBlur>
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency=".3"
+              numOctaves="2"
+              seed="9"
+            ></feTurbulence>
+            <feComponentTransfer result="worn">
+              <feFuncA class="wear" data-size={size} type="linear"></feFuncA>
+            </feComponentTransfer>
+            <feComposite in="line" in2="worn" operator="in"></feComposite>
+          </filter>
+        </Fragment>
+      ))}
+      <filter
+        id="grit"
+        color-interpolation-filters="sRGB"
+        x="0"
+        y="-50%"
+        width="100%"
+        height="200%"
+      >
+        <feTurbulence
+          type="fractalNoise"
+          baseFrequency=".05 .35"
+          numOctaves="3"
+          seed="4"
+        ></feTurbulence>
+        <feComponentTransfer result="worn">
+          <feFuncA type="linear"></feFuncA>
+        </feComponentTransfer>
+        <feComposite in="SourceGraphic" in2="worn" operator="in"></feComposite>
+      </filter>
+      <filter
+        id="bloom"
+        color-interpolation-filters="sRGB"
+        x="-130%"
+        y="-130%"
+        width="360%"
+        height="360%"
+      >
+        <feTurbulence {...WOBBLE} result="grain"></feTurbulence>
+        <feDisplacementMap
+          {...SHIFT}
+          class="wobble"
+          result="core"
+        ></feDisplacementMap>
+        <feGaussianBlur
+          in="core"
+          stdDeviation="1.3"
+          result="near"
+        ></feGaussianBlur>
+        <feGaussianBlur
+          in="core"
+          stdDeviation="4.5"
+          result="mid"
+        ></feGaussianBlur>
+        <feGaussianBlur
+          in="core"
+          stdDeviation="12"
+          result="far"
+        ></feGaussianBlur>
+        <feMerge>
+          <feMergeNode in="far"></feMergeNode>
+          <feMergeNode in="mid"></feMergeNode>
+          <feMergeNode in="near"></feMergeNode>
+          <feMergeNode in="core"></feMergeNode>
+        </feMerge>
+      </filter>
+      {BURNS.map(({ id, near, mid, far }) => (
+        <filter
+          id={id}
+          color-interpolation-filters="sRGB"
+          x="-35%"
+          y="-35%"
+          width="170%"
+          height="170%"
+        >
+          <feTurbulence
+            {...WOBBLE}
+            baseFrequency=".12"
+            result="grain"
+          ></feTurbulence>
+          <feDisplacementMap
+            {...SHIFT}
+            scale="2.6"
+            result="shape"
+          ></feDisplacementMap>
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency=".55"
+            numOctaves="2"
+            seed="3"
+          ></feTurbulence>
+          <feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 7 -2.3"></feColorMatrix>
+          <feComponentTransfer result="scuffs">
+            <feFuncA type="table" tableValues=".3 1"></feFuncA>
+          </feComponentTransfer>
+          <feTurbulence
+            type="fractalNoise"
+            baseFrequency=".032"
+            numOctaves="3"
+            seed="17"
+            result="cloud"
+          ></feTurbulence>
+          <feColorMatrix
+            in="cloud"
+            values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  4.4 0 0 0 -1.35"
+            result="patches"
+          ></feColorMatrix>
+          <feColorMatrix
+            in="cloud"
+            values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 5 0 0 -1.7"
+          ></feColorMatrix>
+          <feComponentTransfer result="wear">
+            <feFuncA type="table" tableValues=".42 1"></feFuncA>
+          </feComponentTransfer>
+          <feComposite in="shape" in2="scuffs" operator="in"></feComposite>
+          <feComposite in2="wear" operator="in" result="ink"></feComposite>
+          <feGaussianBlur
+            in="shape"
+            stdDeviation={near}
+            result="near"
+          ></feGaussianBlur>
+          <feGaussianBlur
+            in="shape"
+            stdDeviation={mid}
+            result="mid"
+          ></feGaussianBlur>
+          <feGaussianBlur
+            in="shape"
+            stdDeviation={far}
+            result="far"
+          ></feGaussianBlur>
+          <feMerge>
+            <feMergeNode in="far"></feMergeNode>
+            <feMergeNode in="mid"></feMergeNode>
+            <feMergeNode in="near"></feMergeNode>
+          </feMerge>
+          <feComposite in2="patches" operator="in" result="heat"></feComposite>
+          <feMerge>
+            <feMergeNode in="heat"></feMergeNode>
+            <feMergeNode in="ink"></feMergeNode>
+          </feMerge>
+        </filter>
+      ))}
+      {SLOTS.map((slot) => (
+        <Fragment>
+          <filter
+            id={`smoke-${slot}`}
+            color-interpolation-filters="sRGB"
+            x="-35%"
+            y="-45%"
+            width="170%"
+            height="170%"
+          >
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency=".014 .02"
+              numOctaves="3"
+              seed="11"
+              result="grain"
+            ></feTurbulence>
+            <feDisplacementMap {...SHIFT} class="amount"></feDisplacementMap>
+            <feGaussianBlur class="amount"></feGaussianBlur>
+          </filter>
+          <filter
+            id={`tear-${slot}`}
+            color-interpolation-filters="sRGB"
+            x="-45%"
+            y="-5%"
+            width="190%"
+            height="110%"
+          >
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency=".0001 .045"
+              numOctaves="2"
+              seed="5"
+            ></feTurbulence>
+            <feColorMatrix values="1 0 0 0 0  0 0 0 0 .5  0 0 0 0 0  0 0 0 0 1"></feColorMatrix>
+            <feComponentTransfer result="grain">
+              <feFuncR
+                type="discrete"
+                tableValues=".5 .1 .8 .3 .95 .05 .7 .2 .9 .35 .6 .15 .85 .45 1 0"
+              ></feFuncR>
+            </feComponentTransfer>
+            <feDisplacementMap {...SHIFT} class="amount"></feDisplacementMap>
+          </filter>
+          <clipPath id={`front-${slot}`}>
+            <path></path>
+          </clipPath>
+        </Fragment>
+      ))}
+      <clipPath id="opening">
+        <path></path>
+      </clipPath>
+    </defs>
+    <path class="loose" filter="url(#rough)"></path>
+    <path class="burst"></path>
+    <g clip-path="url(#opening)">
+      <g class="lines">
+        <path class="thread" filter="url(#grit)"></path>
+        <path class="hollow"></path>
+        <g class="stage">
+          {SLOTS.map((slot) => (
+            <g class="layer" data-slot={slot}>
+              <g class="art"></g>
+              <g class="wreck" filter="url(#rough)"></g>
+              <path class="shards" filter="url(#rough)"></path>
+            </g>
+          ))}
+          <g class="threads" filter="url(#rough)">
+            <path></path>
+            <path></path>
+            <path></path>
+          </g>
+        </g>
+        <path class="outline"></path>
+      </g>
+    </g>
+  </svg>
+  <div class="guide" role="group" aria-label="Drawings">
+    <button
+      type="button"
+      class="arrow back"
+      data-step="-1"
+      aria-label="Previous drawing"
+    >
+      <svg width="30" height="64" aria-hidden="true">
+        <path></path>
+      </svg>
+    </button>
+    <button type="button" class="notch">
+      <svg width="24" height="40" aria-hidden="true">
+        <path></path>
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="arrow next"
+      data-step="1"
+      aria-label="Next drawing"
+    >
+      <svg width="30" height="64" aria-hidden="true">
+        <path></path>
+      </svg>
+    </button>
+  </div>
+  <div class="hero-text wrap">
+    <h1>
+      <span class="visually-hidden">Ammar.</span>
+      {WORDS.map(({ text, drawing, strength }) => (
+        <Fragment>
+          <i data-drawing={drawing} style={`--strength: ${strength}%`}>
+            {text}
+          </i>{" "}
+        </Fragment>
+      ))}
+    </h1>
+    <p>
+      Full stack — focused on the Frontend. Working at{" "}
+      <TextLink href={LINKS.metal} data-drawing="metal">
+        Metal (YC W23)
+      </TextLink>
+      {"."}
+    </p>
+    <p>
+      I do anything and everything possible (FE/BE/Product-thinking/Design) to
+      flesh out the best work possible.
+    </p>
+    <p>
+      I play <Game name="Diablo 4" image={diablo} drawing="emblem" /> and{" "}
+      <Game name="World of Warcraft" image={warcraft} drawing="helm" /> and am
+      into{" "}
+      <TextLink href={LINKS.sketches} data-drawing="sketch">
+        sketching
+      </TextLink>{" "}
+      as well. I mentor and give advice on{" "}
+      <TextLink href={LINKS.topmate} data-drawing="tree">
+        Topmate
+      </TextLink>{" "}
+      for free. Leave a message, let's talk.
+    </p>
+  </div>
+</header>
+{import.meta.env.DEV && <Tuner />}
+
+<script>
+  import "@/scripts/hero/hero";
+</script>
+
+<style>
+  .hero {
+    --sky: clamp(192px, calc(30svh + 80px), 440px);
+    --art-scale: 1;
+    --text-gap: 160px;
+    --ember: #ff8a3c;
+    --blood: #ff5346;
+    --arcane: #a987ff;
+    --fel: #58ec93;
+    --gold: #ffc64a;
+    --royal: #b284ff;
+    --royal-burn: #45178f;
+    --royal-mark: #a765ff;
+    --royal-core: #f4e9ff;
+    --ember-burn: #8a2703;
+    --ember-mark: #ff9440;
+    --ember-core: #ffeccb;
+    --ember-fill: url(#ember-steel);
+    --blood-burn: #6b0b06;
+    --blood-mark: #ff3526;
+    --blood-core: #ffc4ad;
+    --arcane-burn: #34148c;
+    --arcane-mark: #a47dff;
+    --arcane-core: #f1e8ff;
+    --arcane-fill: url(#arcane-core);
+    --frost-mark: #4b86ff;
+    --frost-gem: url(#frost-table);
+    --fel-burn: #065c2d;
+    --fel-mark: #3fee8a;
+    --fel-core: #e2ffea;
+    --gold-burn: #7a4a00;
+    --gold-mark: #ffc033;
+    --gold-core: #fff3c9;
+    --gold-fill: url(#gold-star);
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: calc(var(--nav) + var(--sky)) 0 var(--gap);
+    text-align: center;
+  }
+
+  canvas,
+  .horizon-line {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .sky {
+    z-index: -3;
+  }
+
+  .horizon-line {
+    z-index: -1;
+  }
+
+  .flare {
+    z-index: -2;
+  }
+
+  :global([data-theme="light"]) canvas {
+    visibility: hidden;
+  }
+
+  .stage :global(.bolt) {
+    animation: bolt 0.7s 0.3s linear both;
+  }
+
+  .stage :global(.struck) {
+    animation: struck 0.55s 0.3s linear both;
+  }
+
+  @keyframes bolt {
+    from {
+      opacity: 0;
+    }
+    2%,
+    18% {
+      opacity: 1;
+    }
+    28% {
+      opacity: 0.1;
+    }
+    36%,
+    54% {
+      opacity: 1;
+    }
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes struck {
+    from {
+      opacity: 0.1;
+    }
+    4%,
+    20% {
+      opacity: 1;
+    }
+    32% {
+      opacity: 0.45;
+    }
+    42%,
+    to {
+      opacity: 1;
+    }
+  }
+
+  .loose,
+  .burst {
+    fill: var(--soft);
+    opacity: 0;
+  }
+
+  .loose,
+  .burst,
+  .lines {
+    translate: 0 -0.75px;
+  }
+
+  .hollow,
+  .stage :global(.body) {
+    fill: var(--bg);
+    fill-rule: evenodd;
+    stroke: none;
+  }
+
+  .thread,
+  .outline,
+  .stage {
+    fill: none;
+    stroke: var(--soft);
+    stroke-width: 1.5;
+  }
+
+  .thread {
+    fill: url(#line-fade);
+    stroke: none;
+  }
+
+  .threads {
+    stroke-width: 1.2;
+  }
+
+  .threads :nth-child(1) {
+    stroke-opacity: 0.45;
+  }
+
+  .threads :nth-child(2) {
+    stroke-opacity: 0.7;
+  }
+
+  .wreck {
+    fill: none;
+    stroke-width: 1.35;
+  }
+
+  .wreck :global(.shell) {
+    fill: var(--bg);
+    fill-rule: evenodd;
+  }
+
+  .wreck :global(.edge) {
+    stroke-opacity: 0.7;
+    stroke-width: 1;
+  }
+
+  .wreck :global(.mark) {
+    fill: var(--gem);
+    stroke: var(--mark);
+    stroke-width: 1.5;
+  }
+
+  .wreck :global(.hot .shell) {
+    fill: var(--fill);
+    stroke: var(--mark);
+  }
+
+  .wreck :global(.void .shell) {
+    stroke: none;
+  }
+
+  .wreck :global(.hot .edge) {
+    stroke: var(--mark);
+  }
+
+  .shards {
+    stroke-opacity: 0.75;
+    stroke-width: 1.2;
+  }
+
+  .stage :global(.ink),
+  .wreck,
+  .shards {
+    opacity: var(--shine, 1);
+  }
+
+  .outline {
+    stroke-miterlimit: 8;
+  }
+
+  .stage {
+    stroke-linejoin: round;
+  }
+
+  .stage :global(.contour) {
+    stroke-width: var(--width);
+    stroke-opacity: var(--opacity);
+  }
+
+  .stage :global(.hair) {
+    fill: var(--soft);
+    fill-opacity: var(--opacity);
+    stroke: none;
+  }
+
+  .stage :global(.hatch) {
+    stroke-width: calc(var(--width) * (0.6 + 0.4 * var(--hatch)));
+    stroke-opacity: calc(var(--opacity) * var(--hatch));
+  }
+
+  :global([data-theme="light"]) .hero {
+    --ember: #c8500a;
+    --blood: #c4251b;
+    --arcane: #6236d6;
+    --royal: #5c22b4;
+    --royal-burn: transparent;
+    --royal-mark: #5c22b4;
+    --royal-core: #3f1484;
+    --fel: #0f8a46;
+    --gold: #a86a00;
+    --ember-burn: transparent;
+    --ember-mark: #b8430a;
+    --ember-core: #7d2a04;
+    --ember-fill: #f6c7a3;
+    --blood-burn: transparent;
+    --blood-mark: #b81d14;
+    --blood-core: #7f0f09;
+    --arcane-burn: transparent;
+    --arcane-mark: #5a2fd0;
+    --arcane-core: #38158f;
+    --arcane-fill: #ece5ff;
+    --frost-mark: #1f4fd0;
+    --fel-burn: transparent;
+    --fel-mark: #0c7a3d;
+    --fel-core: #06502a;
+    --gold-burn: transparent;
+    --gold-mark: #a86a00;
+    --gold-core: #744700;
+    --gold-fill: #fbe6b4;
+  }
+
+  .stage :global(.tinted) {
+    stroke: var(--ink);
+  }
+
+  .stage :global(.tinted .hair) {
+    fill: var(--ink);
+  }
+
+  .stage :global(.halo) {
+    opacity: var(--gleam, 1);
+  }
+
+  .stage :global(.rune) {
+    fill-opacity: 1;
+    stroke-opacity: clamp(0, (var(--gleam, 1) * 1.25 - var(--at)) * 4, 1);
+  }
+
+  :global([data-theme="light"]) .stage :global(.rune) {
+    stroke: oklch(from var(--lamp) 0.5 calc(c * 1.8) h);
+  }
+
+  :global([data-theme="light"]) .stage :global(.light:has(.rune) .halo),
+  :global([data-theme="light"]) .stage :global(.wide .halo) {
+    display: none;
+  }
+
+  :global([data-theme="light"]) .stage :global(.light:has(.rune) .marks),
+  :global([data-theme="light"]) .stage :global(.wide .marks) {
+    filter: url("#rough");
+  }
+
+  .stage :global(.glow) {
+    fill-opacity: calc(
+      var(--strength) * clamp(0, (var(--gleam, 1) * 1.25 - var(--at)) * 4, 1)
+    );
+    stroke: none;
+    animation: glow var(--beat, 2.8s) ease-in-out infinite alternate;
+  }
+
+  @keyframes glow {
+    from {
+      opacity: 0.55;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .stage :global(.glow) {
+      animation: none;
+    }
+  }
+
+  .guide {
+    position: absolute;
+    z-index: 1;
+    top: calc(var(--nav) + var(--sky) + 1px);
+    left: 50%;
+    display: flex;
+    height: 40px;
+    translate: -50% 0;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.25s ease-out,
+      visibility 0.25s;
+  }
+
+  .ready .guide {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .guide button {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+  }
+
+  .guide svg {
+    display: block;
+    overflow: visible;
+  }
+
+  .guide path {
+    fill: var(--soft);
+  }
+
+  .notch path {
+    transform-origin: 0 0;
+    opacity: 0.4;
+    transition:
+      opacity 0.2s ease-out,
+      transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .notch:hover path,
+  .notch.on path {
+    opacity: 1;
+    transform: scaleY(1.75);
+  }
+
+  .arrow {
+    position: absolute;
+    bottom: calc(100% + 20px);
+    opacity: 0.45;
+    transition: opacity 0.2s ease-out;
+  }
+
+  .arrow:hover {
+    opacity: 1;
+  }
+
+  .back {
+    right: calc(50% + 236px * var(--art-scale));
+  }
+
+  .next {
+    left: calc(50% + 236px * var(--art-scale));
+  }
+
+  .next svg {
+    scale: -1 1;
+  }
+
+  .guide:not([data-guide="notches"]) .notch,
+  .guide:not([data-guide="arrows"]) .arrow {
+    display: none;
+  }
+
+  .hero-text {
+    display: flow-root;
+  }
+
+  .hero-text > * {
+    position: relative;
+  }
+
+  h1 {
+    margin-top: calc(var(--text-gap) - 0.2365em);
+    font-size: calc(var(--t-2xl) + 2px);
+    font-weight: 900;
+    line-height: 1.2;
+    letter-spacing: -0.03em;
+    word-spacing: 0.08em;
+    text-wrap: balance;
+  }
+
+  h1 i {
+    position: relative;
+    display: inline-block;
+    color: color-mix(in srgb, var(--fg) var(--strength), transparent);
+    transition: color var(--fade);
+  }
+
+  h1 i::after {
+    content: "";
+    position: absolute;
+    inset: -12px -0.22em;
+  }
+
+  h1 i.hovered,
+  h1 i.on {
+    color: var(--soft);
+  }
+
+  p {
+    max-width: 660px;
+    margin: 14px auto 0;
+    color: color-mix(in srgb, var(--fg) 74%, transparent);
+    text-wrap: balance;
+  }
+
+  h1 + p {
+    max-width: none;
+    margin-top: 26px;
+  }
+
+  @media (min-width: 2200px) {
+    .hero {
+      --sky: clamp(212px, calc(30svh + 100px), 460px);
+      --art-scale: 1.25;
+    }
+
+    p {
+      max-width: 720px;
+    }
+  }
+
+  @media (max-width: 860px) {
+    .hero {
+      --sky: clamp(172px, calc(26svh + 60px), 360px);
+      --art-scale: 0.85;
+    }
+
+    h1 {
+      margin-top: calc(var(--text-gap) * 0.75 - 0.2365em);
+    }
+
+    .arrow {
+      bottom: auto;
+      top: 4px;
+    }
+
+    .back {
+      right: 50%;
+    }
+
+    .next {
+      left: 50%;
+    }
+
+    p {
+      max-width: 360px;
+    }
+  }
+</style>

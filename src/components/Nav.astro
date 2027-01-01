@@ -1,0 +1,304 @@
+---
+import Github from "@/assets/brand/github.svg";
+import LinkedIn from "@/assets/brand/linkedin.svg";
+import StackOverflow from "@/assets/brand/stackoverflow.svg";
+import { EMAIL, LINKS } from "@/content/site";
+
+import Icon from "./Icon.astro";
+import Logo from "./Logo.astro";
+
+const PROFILES = [
+  { name: "Github", href: LINKS.github, Mark: Github },
+  { name: "LinkedIn", href: LINKS.linkedin, Mark: LinkedIn },
+  { name: "StackOverflow", href: LINKS.stackOverflow, Mark: StackOverflow },
+];
+---
+
+<nav>
+  <div class="wrap">
+    <a class="home" href="/#home" aria-label="Muhammad Ammar" draggable="false">
+      <Logo />
+      <span>
+        Muhammad Ammar <i>Software Engineer</i>
+      </span>
+    </a>
+    <a class="page home-page" href="/#home" draggable="false">
+      Home
+    </a>
+    <a class="page" href="/#work" draggable="false">
+      Work
+    </a>
+    <a class="page" href="/#extras" draggable="false">
+      <Icon name="wrench" />
+      <span class="shimmer">Extras</span>
+    </a>
+    <div class="icons">
+      <button data-copy-email data-tip="mail" aria-label="Copy my email">
+        <Icon name="mail" />
+        <Icon name="check" />
+      </button>
+      {PROFILES.map(({ name, href, Mark }) => (
+        <a
+          {href}
+          data-tip={name}
+          aria-label={name}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <Mark width={null} height={null} />
+        </a>
+      ))}
+      <button data-toggle-theme data-tip="Light" aria-label="Switch theme">
+        <Icon name="sun" />
+        <Icon name="moon" />
+      </button>
+    </div>
+  </div>
+</nav>
+
+<div class="tooltip" role="tooltip"></div>
+<template id="email-tip">
+  <span>{EMAIL}</span>
+  <a href={`mailto:${EMAIL}`} aria-label="Write me an email">
+    <Icon name="send" />
+  </a>
+  <button data-copy-email aria-label="Copy my email">
+    <Icon name="copy" />
+    <Icon name="check" />
+  </button>
+</template>
+
+<script>
+  import "@/scripts/nav";
+  import "@/scripts/tooltip";
+</script>
+
+<style>
+  nav {
+    position: fixed;
+    z-index: 50;
+    inset: 0 0 auto;
+    height: var(--nav);
+    border-bottom: 1px solid transparent;
+    transition:
+      background var(--fade),
+      border-color var(--fade);
+  }
+
+  nav.is-solid {
+    border-color: var(--line);
+    background: color-mix(in oklab, var(--bg) 82%, transparent);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+  }
+
+  .wrap {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    height: 100%;
+  }
+
+  .home,
+  .page {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  .home {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-right: auto;
+    color: var(--fg);
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .home i {
+    color: var(--dim);
+  }
+
+  .home :global(.logo) {
+    width: 21px;
+    height: 27px;
+  }
+
+  .page {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: color var(--fade);
+  }
+
+  .page:hover {
+    color: var(--fg);
+  }
+
+  .page :global(svg) {
+    width: 14px;
+    height: 14px;
+  }
+
+  .shimmer {
+    background:
+      linear-gradient(
+          90deg,
+          #0000 calc(50% - 18px),
+          var(--fg),
+          #0000 calc(50% + 18px)
+        )
+        100% 0 / 250% 100% no-repeat,
+      linear-gradient(var(--text), var(--text));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    animation: shimmer 1.75s ease-in infinite;
+  }
+
+  @keyframes shimmer {
+    43%,
+    100% {
+      background-position:
+        0 0,
+        0 0;
+    }
+  }
+
+  .icons {
+    display: flex;
+    align-items: center;
+    margin-right: -9px;
+  }
+
+  .icons > * {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: var(--nav);
+    color: var(--dim);
+    transition: color var(--fade);
+  }
+
+  .icons > :is(:hover, :focus-visible) {
+    color: var(--fg);
+  }
+
+  .icons :global(svg) {
+    grid-area: 1 / 1;
+    width: 18px;
+    height: 18px;
+  }
+
+  .tooltip {
+    position: fixed;
+    z-index: 90;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    padding: 8px 12px;
+    background: var(--raised);
+    color: var(--fg);
+    font-size: var(--t-sm);
+    line-height: var(--l-sm);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .tooltip:global(.is-shown) {
+    visibility: visible;
+  }
+
+  .tooltip:global(.is-rich) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .tooltip:global(.is-rich)::before {
+    content: "";
+    position: absolute;
+    inset: -14px 0 100%;
+  }
+
+  .tooltip:global([data-side="bottom"]) {
+    border-top: 1px solid var(--fg);
+  }
+
+  .tooltip:global([data-side="top"]) {
+    border-bottom: 1px solid var(--fg);
+  }
+
+  :global([data-theme="dark"]) .tooltip:global([data-side="bottom"]) {
+    box-shadow:
+      8px -10px 7px -13px #fff,
+      -8px -10px 7px -13px #fff,
+      0 -16px 19px -12px #ffffff4d;
+  }
+
+  :global([data-theme="dark"]) .tooltip:global([data-side="top"]) {
+    box-shadow:
+      8px 10px 7px -13px #fff,
+      -8px 9px 7px -13px #fff,
+      0 16px 19px -12px #ffffff4d;
+  }
+
+  .tooltip :global(:is(a, button)) {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 4px;
+  }
+
+  .tooltip :global(:is(a, button):hover) {
+    background: color-mix(in oklab, var(--fg) 18%, transparent);
+  }
+
+  .tooltip :global(svg) {
+    grid-area: 1 / 1;
+    width: 15px;
+    height: 15px;
+  }
+
+  .tooltip :global(.is-copied) {
+    background: #bbf7d033;
+  }
+
+  @media (max-width: 860px) {
+    .wrap {
+      gap: 16px;
+    }
+
+    .home span,
+    .home-page {
+      display: none;
+    }
+  }
+
+  @media (max-width: 620px) {
+    .icons > * {
+      width: 34px;
+    }
+  }
+</style>
+
+<style is:global>
+  [data-copy-email] .icon-check,
+  [data-copy-email].is-copied .icon-check ~ *,
+  [data-copy-email].is-copied svg:not(.icon-check),
+  [data-theme="dark"] .icon-moon,
+  [data-theme="light"] .icon-sun {
+    visibility: hidden;
+  }
+
+  [data-copy-email].is-copied,
+  [data-copy-email].is-copied:hover {
+    color: var(--green);
+  }
+
+  [data-copy-email].is-copied .icon-check {
+    visibility: visible;
+  }
+</style>

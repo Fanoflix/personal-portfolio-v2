@@ -1,0 +1,33 @@
+---
+interface Props {
+  title: string;
+  subtitle: string;
+}
+
+const { title, subtitle } = Astro.props;
+---
+
+<h2>
+  {title}
+  <small>{subtitle}</small>
+</h2>
+
+<style>
+  h2 {
+    color: var(--soft);
+    font-size: var(--title);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: -0.04em;
+  }
+
+  small {
+    display: block;
+    margin-top: -3px;
+    color: color-mix(in oklab, var(--fg) 30%, var(--bg));
+    font-size: var(--title-sub);
+    line-height: 1;
+    letter-spacing: -0.035em;
+    word-spacing: 0.08em;
+  }
+</style>

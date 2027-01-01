@@ -1,0 +1,23 @@
+---
+import Icon from "./Icon.astro";
+
+interface Props {
+  href: string;
+  text: string;
+  tabindex?: string;
+}
+
+const { href, text, ...rest } = Astro.props;
+const words = text.split(" ");
+const last = words.pop();
+---
+
+<a {href} target="_blank" rel="noopener noreferrer" {...rest}>
+  <span class="link-label">
+    {words.length > 0 && `${words.join(" ")} `}
+    <span class="link-tail">
+      {last}
+      <Icon name="out" />
+    </span>
+  </span>
+</a>

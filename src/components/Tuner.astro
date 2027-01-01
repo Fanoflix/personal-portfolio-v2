@@ -1,0 +1,357 @@
+---
+const ms = { step: 10, unit: "ms" };
+const share = (name: string, label: string, max = 100) => ({
+  name,
+  label,
+  max,
+  unit: "%",
+});
+const choice = (name: string, options: [value: string, label: string][]) => ({
+  name,
+  options,
+});
+const SECTIONS = [
+  {
+    title: "Entrance",
+    show: "home",
+    plays: "enter",
+    controls: [
+      { name: "lineStart", label: "Line starts at", max: 1500, ...ms },
+      { name: "lineTime", label: "Line takes", max: 1000, ...ms },
+      { name: "lightStart", label: "Light starts at", max: 1500, ...ms },
+      { name: "lightTime", label: "Light takes", max: 3000, ...ms },
+      { name: "monumentStart", label: "Sword at", max: 2000, ...ms },
+      { name: "fadeTime", label: "Falls in", max: 600, ...ms },
+      { name: "holdTime", label: "Runes wait", max: 800, ...ms },
+      { name: "gleamTime", label: "Runes take", max: 1500, ...ms },
+      { name: "nameStart", label: "Name starts at", max: 2000, ...ms },
+      { name: "nameTime", label: "Name takes", min: 200, max: 3000, ...ms },
+    ],
+  },
+  {
+    title: "Impact",
+    show: "home",
+    plays: "enter",
+    controls: [
+      share("hitForce", "Hit force", 300),
+      { name: "hitSpeed", label: "Hit speed", min: 40, max: 200, unit: "%" },
+      { name: "dent", label: "Dent depth", max: 30, unit: "px" },
+      { name: "dentWide", label: "Dent width", min: 15, max: 120, unit: "px" },
+      share("dentHard", "Dent hardness"),
+      share("dentLoose", "Dent loose ends", 200),
+      { name: "swell", label: "Line wave", max: 40, unit: "px" },
+      share("flash", "Light burst", 300),
+      share("dust", "Dust", 250),
+      share("rubble", "Rubble", 300),
+      share("streaks", "Impact lines", 300),
+      { name: "quiver", label: "Blade shiver", max: 8, step: 0.2, unit: "°" },
+      { name: "shake", label: "Shake", max: 20, unit: "px" },
+    ],
+  },
+  {
+    title: "Showing the drawings",
+    show: "home",
+    plays: "guide",
+    controls: [
+      choice("guide", [
+        ["notches", "Notches"],
+        ["arrows", "Arrows"],
+        ["none", "None"],
+      ]),
+      { name: "tour", label: "Auto play", isSwitch: true },
+      { name: "tourWait", label: "Waits", max: 8000, step: 100, unit: "ms" },
+      {
+        name: "tourStay",
+        label: "Each stays",
+        min: 700,
+        max: 5000,
+        step: 100,
+        unit: "ms",
+      },
+    ],
+  },
+  {
+    title: "Switching drawings",
+    plays: "play",
+    controls: [
+      choice("change", [
+        ["threads", "Threads"],
+        ["crumble", "Crumble"],
+        ["dive", "Dive"],
+        ["smoke", "Smoke"],
+        ["tear", "Tear"],
+        ["outline", "Before"],
+      ]),
+      { name: "time", label: "Time", min: 150, max: 1500, ...ms },
+    ],
+  },
+  {
+    title: "Going back to the sword",
+    show: "home",
+    plays: "back",
+    controls: [
+      { name: "slant", label: "Slash angle", min: 10, max: 60, unit: "°" },
+      share("tails", "Tail lines", 200),
+      share("breakCut", "Big crack", 300),
+      share("breakApart", "Small cracks", 300),
+      { name: "breakFall", label: "Falls at", min: 40, max: 250, unit: "%" },
+      share("breakTip", "Tips over", 250),
+      share("breakPush", "Thrown aside", 300),
+      share("breakGap", "One by one", 500),
+      {
+        name: "nameBack",
+        label: "Name after",
+        max: 1500,
+        step: 10,
+        unit: "ms",
+      },
+      {
+        name: "runesBack",
+        label: "Runes after",
+        max: 1500,
+        step: 10,
+        unit: "ms",
+      },
+    ],
+  },
+  {
+    title: "Horizon",
+    controls: [
+      { name: "light", label: "Light", isColor: true },
+      { name: "long", label: "Width", min: 20, max: 300, unit: "%" },
+      {
+        name: "bold",
+        label: "Boldness",
+        min: 0.5,
+        max: 8,
+        step: 0.25,
+        unit: "px",
+      },
+      share("jag", "Roughness"),
+      share("water", "Water"),
+      { name: "gap", label: "Text down", min: 20, max: 160, unit: "px" },
+    ],
+  },
+  {
+    title: "Drawings",
+    controls: [
+      share("hatch", "Hatching", 200),
+      share("rough", "Roughness"),
+      share("loose", "Loose ends"),
+      share("glow", "Coloured light", 250),
+    ],
+  },
+  {
+    title: "Rays",
+    controls: [
+      share("speed", "Speed", 400),
+      share("fog", "Fog behind the sword", 150),
+      { name: "spread", label: "Spread", max: 75, unit: "°" },
+      { name: "below", label: "Below the line", isSwitch: true },
+    ],
+  },
+  {
+    title: "Drawing shadows",
+    controls: [
+      { name: "cast", label: "Distance", min: 10, max: 900, unit: "px" },
+      share("dark", "Strength", 180),
+      share("soft", "Softness", 300),
+      { name: "fan", label: "Spread", max: 75, unit: "°" },
+      { name: "lean", label: "Lean", min: -60, max: 60, unit: "°" },
+      { name: "shadow", label: "Colour", isColor: true },
+    ],
+  },
+  {
+    title: "Name shadow",
+    show: "home",
+    controls: [
+      { name: "nameCast", label: "Distance", min: 2, max: 200, unit: "px" },
+      share("nameDark", "Strength", 120),
+      share("nameSoft", "Softness", 300),
+    ],
+  },
+  {
+    title: "Cursor shadow",
+    show: "cursor",
+    controls: [
+      { name: "cursorCast", label: "Distance", min: 10, max: 900, unit: "px" },
+      share("cursorDark", "Strength"),
+      share("cursorSoft", "Softness", 300),
+      { name: "cursorWide", label: "Width", min: 2, max: 60, unit: "px" },
+      { name: "cursorMost", label: "Most slant", max: 60, unit: "°" },
+    ],
+  },
+] as {
+  title: string;
+  show?: string;
+  plays?: string;
+  controls: {
+    name: string;
+    label?: string;
+    min?: number;
+    max?: number;
+    step?: number;
+    unit?: string;
+    options?: [string, string][];
+    isColor?: boolean;
+    isSwitch?: boolean;
+  }[];
+}[];
+---
+
+<details class="tuner" data-part="Settings" style="visibility: hidden" open>
+  <summary>Settings</summary>
+  <form>
+    {SECTIONS.map(({ title, show = "last", plays, controls }) => (
+      <details data-part={title} data-show={show} data-plays={plays} open>
+        <summary>{title}</summary>
+        {controls.map(
+          ({ name, label, options, isColor, isSwitch, ...range }) =>
+            options ? (
+              <div class="choices">
+                {options.map(([value, text]) => (
+                  <label>
+                    <input type="radio" name={name} value={value} />
+                    {text}
+                  </label>
+                ))}
+              </div>
+            ) : (
+              <label class="control">
+                <span>{label}</span>
+                {isColor && <input type="color" name={name} />}
+                {isSwitch && <input type="checkbox" name={name} />}
+                {!isColor && !isSwitch && (
+                  <input
+                    type="range"
+                    name={name}
+                    min={range.min ?? 0}
+                    max={range.max}
+                    step={range.step ?? 1}
+                    data-unit={range.unit}
+                  />
+                )}
+                <output />
+              </label>
+            ),
+        )}
+      </details>
+    ))}
+    <button type="reset">Reset all</button>
+  </form>
+</details>
+
+<style>
+  .tuner {
+    position: fixed;
+    z-index: 60;
+    top: calc(var(--nav) + 12px);
+    right: 12px;
+    width: 312px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - var(--nav) - 24px);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--bg);
+    font-size: var(--t-sm);
+    line-height: var(--l-sm);
+    scrollbar-color: var(--faint) transparent;
+    scrollbar-width: thin;
+  }
+
+  .tuner:not([open]) {
+    width: max-content;
+  }
+
+  summary {
+    padding: 8px 16px;
+    color: var(--fg);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .tuner > summary {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    background: var(--bg);
+  }
+
+  form details {
+    padding-bottom: 8px;
+    border-top: 1px solid var(--line);
+  }
+
+  form details:not([open]) {
+    padding-bottom: 0;
+  }
+
+  .control {
+    display: grid;
+    grid-template-columns: 104px 1fr 58px;
+    align-items: center;
+    gap: 8px;
+    min-height: 28px;
+    padding: 0 16px;
+  }
+
+  .control:hover {
+    color: var(--soft);
+  }
+
+  .choices {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0 8px;
+    padding: 0 16px;
+  }
+
+  .choices label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+  }
+
+  input {
+    margin: 0;
+    accent-color: var(--soft);
+  }
+
+  [type="range"] {
+    width: 100%;
+  }
+
+  [type="checkbox"] {
+    justify-self: start;
+  }
+
+  [type="color"] {
+    width: 36px;
+    height: 20px;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: none;
+  }
+
+  output {
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  button {
+    width: 100%;
+    padding: 10px 16px;
+    border-top: 1px solid var(--line);
+    text-align: left;
+  }
+
+  button:hover {
+    color: var(--fg);
+  }
+</style>

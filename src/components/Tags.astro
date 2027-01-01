@@ -1,0 +1,22 @@
+---
+interface Props {
+  names: string[];
+}
+---
+
+<span class="tags">
+  {Astro.props.names.map((name) => (
+    <span>{name}</span>
+  ))}
+</span>
+
+<style is:global>
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 14px;
+    color: var(--dim);
+    font-size: var(--t-sm);
+    line-height: var(--l-sm);
+  }
+</style>

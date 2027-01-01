@@ -135,3 +135,7 @@ dist
 
 # next typescript
 next-env.d.ts
+
+# Astro
+.astro/
+.vercel

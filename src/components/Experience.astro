@@ -1,0 +1,139 @@
+---
+import tenPearlsLogo from "@/assets/brand/10p_logo.png";
+import metalLogo from "@/assets/brand/metal_logo_long.svg";
+import { LINKS } from "@/content/site";
+
+import Post from "./Post.astro";
+import SectionTitle from "./SectionTitle.astro";
+import TextLink from "./TextLink.astro";
+---
+
+<section class="wrap">
+  <div>
+    <SectionTitle title="Experiences." subtitle="4+ years." />
+    <p class="hint">You can expand each item to view details.</p>
+  </div>
+  <div class="posts">
+    <Post
+      id="metal"
+      company="Metal"
+      logo={metalLogo}
+      logoWidth={52}
+      job="Software Engineer (Early Hire)"
+      dates="Sep 2023 - Present"
+      stack="NextJS, ReactJs, Typescript, Tailwind, React-Query, Zustand, NestJS, Postgres, Redis"
+      isCurrent
+    >
+      <Fragment slot="intro">
+        <TextLink href={LINKS.metal}>Metal</TextLink> grants superpowers to
+        Founders for Fundraising. It is pretty cool, check it out at{" "}
+        <TextLink href={LINKS.metal}>metal.so</TextLink>.
+      </Fragment>
+      <p>
+        An early hire at Metal. I operate as a <b>Product Engineer</b>,
+        contributing to design, UX, Frontend, Backend and Product side of
+        things.
+      </p>
+      <p>
+        I put myself wherever the system needs me. I remove blockers, improve
+        the fluidity of our systems, and spend my free time fixing things —
+        sharpening DevX and UX as I go.
+      </p>
+    </Post>
+    <Post
+      id="ten-pearls"
+      company="10Pearls"
+      logo={tenPearlsLogo}
+      logoWidth={62}
+      job="Software Engineer"
+      dates="Jun 2022 - Sep 2023"
+      stack="NextJS, ReactJs, Typescript, MaterialUI, Redux, NewRelic, FingerprintJS"
+    >
+      <Fragment slot="intro">
+        <TextLink href="https://10pearls.com/">10Pearls</TextLink> is a US based
+        software development company that builds custom software solutions for
+        businesses.
+      </Fragment>
+      <p>
+        Worked on <TextLink href="https://zeacon.com/">Zeacon</TextLink>, a
+        browser based streaming service startup from the US, as an Associate
+        Frontend Engineer. I started dealing with the client directly within the
+        first 2 months and then got promoted to Software Engineer within 5
+        months.
+      </p>
+      <p>
+        Created a sizeable analytics dashboard (similar to Youtube's analytics)
+        using NewRelic and FingerprintJS. Led the Frontend development of this
+        feature alongside the data side of things. Rewrote a complex
+        Drag-and-Drop-on-canvas feature in library-style code to allow existing
+        and future engineers to just use the code like an interface to extend
+        and modify the functionality.
+      </p>
+    </Post>
+  </div>
+</section>
+
+<script is:inline>
+  {
+    const host = document.querySelector(".posts");
+    const heads = [...host.querySelectorAll("h3")];
+    const bodies = [...host.querySelectorAll(".body")];
+
+    const reserveHeight = () => {
+      const tallest = Math.max(...bodies.map((body) => body.offsetHeight));
+      const closed = heads.reduce(
+        (sum, head) => sum + head.offsetHeight + 1,
+        1,
+      );
+      host.classList.add("is-measuring");
+      host.style.setProperty("--tallest", `${tallest}px`);
+      host.style.minHeight = `${closed + tallest}px`;
+      void host.offsetHeight;
+      host.classList.remove("is-measuring");
+    };
+
+    const watcher = new ResizeObserver(reserveHeight);
+    bodies.forEach((body) => watcher.observe(body));
+    reserveHeight();
+  }
+</script>
+
+<script>
+  import "@/scripts/accordion";
+</script>
+
+<style>
+  section {
+    display: grid;
+    grid-template-columns: minmax(240px, 1fr) minmax(0, 3fr);
+    gap: 48px;
+    align-items: start;
+  }
+
+  .hint {
+    max-width: 240px;
+    margin-top: 16px;
+    font-size: var(--t-sm);
+    line-height: var(--l-sm);
+    text-wrap: balance;
+  }
+
+  .posts {
+    overflow-anchor: none;
+  }
+
+  .posts:global(.is-measuring) :global(.fold) {
+    transition: none;
+  }
+
+  @media (max-width: 860px) {
+    section {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+
+    .hint {
+      max-width: none;
+    }
+  }
+</style>

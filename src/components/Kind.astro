@@ -1,0 +1,16 @@
+---
+import { type Kind, KINDS } from "@/content/work";
+
+import Icon from "./Icon.astro";
+
+interface Props {
+  kind: Kind;
+}
+
+const { kind } = Astro.props;
+---
+
+<span class:list={["kind", kind]}>
+  {kind === "major" ? <Icon name="flame" /> : <i class="ring" />}
+  {KINDS[kind]}
+</span>

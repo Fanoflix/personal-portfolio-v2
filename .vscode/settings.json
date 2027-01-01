@@ -4,18 +4,12 @@
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "always"
   },
-  "tailwindCSS.experimental.classRegex": [
-    "class:\\s*?[\"'`]([^\"'`]*).*?,",
-    "[^\"'`\\s]*class\\s*?[\"'`]([^\"'`]*).*?,"
-  ],
   "cSpell.words": ["Ammar", "hoverable", "Zeacon"],
   "eslint.useFlatConfig": true,
   "eslint.enable": true,
   "eslint.run": "onType",
-  "eslint.validate": [
-    "javascript",
-    "typescript",
-    "javascriptreact",
-    "typescriptreact"
-  ]
+  "eslint.validate": ["javascript", "typescript", "astro"],
+  "[astro]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  }
 }

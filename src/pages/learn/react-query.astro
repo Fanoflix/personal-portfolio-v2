@@ -1,0 +1,227 @@
+---
+import { OPTION_KEYS, TOPIC_NAMES } from "@/content/quiz";
+import Page from "@/layouts/Page.astro";
+---
+
+<Page
+  title="React Query quiz | Ammar"
+  description="How well do you know Query?"
+>
+  <main class="quiz">
+    <h1>
+      React Query. <small>How well do you know Query?</small>
+    </h1>
+
+    <div class="topics" role="group" aria-label="Topics">
+      {TOPIC_NAMES.map((name) => (
+        <button data-topic={name} aria-pressed="false">
+          {name}
+        </button>
+      ))}
+    </div>
+
+    <div class="question" aria-live="polite">
+      <p class="progress"></p>
+      <h2></h2>
+      <div class="options">
+        {OPTION_KEYS.map((key) => (
+          <button data-option={key} aria-pressed="false">
+            <b>{key}</b>
+            <span />
+          </button>
+        ))}
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="previous">Previous</button>
+      <button class="next">Next</button>
+    </div>
+
+    <div class="explanation" hidden>
+      <h3>Explanation</h3>
+      <p></p>
+    </div>
+  </main>
+</Page>
+
+<script>
+  import "@/scripts/quiz";
+</script>
+
+<style>
+  .quiz {
+    display: grid;
+    gap: 24px;
+    max-width: 540px;
+    min-height: 100svh;
+    margin-inline: auto;
+    padding: calc(var(--nav) + 64px) 20px 64px;
+    align-content: start;
+  }
+
+  h1 {
+    margin-bottom: 16px;
+    color: var(--soft);
+    font-size: var(--t-2xl);
+    font-weight: 900;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    text-align: center;
+  }
+
+  small {
+    color: color-mix(in oklab, var(--fg) 30%, var(--bg));
+    font-size: inherit;
+  }
+
+  .topics {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 16px;
+    overflow-x: auto;
+    mask: linear-gradient(90deg, #000 calc(100% - 64px), transparent);
+    scrollbar-width: none;
+  }
+
+  .topics button {
+    flex: none;
+    padding: 3px 7px;
+    border-radius: 5px;
+    font-size: var(--t-sm);
+    font-weight: 500;
+    line-height: var(--l-sm);
+    transition: color var(--fade);
+  }
+
+  .topics button:last-child {
+    margin-right: 64px;
+  }
+
+  .topics button:hover {
+    color: var(--fg);
+  }
+
+  .topics [aria-pressed="true"],
+  .topics [aria-pressed="true"]:hover {
+    background: var(--fg);
+    color: var(--bg);
+  }
+
+  .progress {
+    font-size: var(--t-xs);
+    font-weight: 600;
+    line-height: var(--l-xs);
+  }
+
+  h2 {
+    margin-top: 4px;
+    color: var(--fg);
+    font-size: var(--t-lg);
+    font-weight: 400;
+    line-height: var(--l-lg);
+  }
+
+  .options {
+    display: grid;
+    gap: 4px;
+    margin-top: 16px;
+  }
+
+  .options button {
+    --mark: transparent;
+    display: flex;
+    gap: 12px;
+    padding: 11px 12px;
+    border: 1px solid color-mix(in srgb, var(--mark) 40%, transparent);
+    border-radius: 6px;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--mark) 20%, transparent),
+      transparent 50%
+    );
+    font-size: var(--t-sm);
+    line-height: var(--l-sm);
+    text-align: left;
+    transition: color var(--fade);
+  }
+
+  .options b {
+    font-weight: 700;
+  }
+
+  .options button:is(:hover, [aria-pressed="true"]) {
+    color: var(--fg);
+  }
+
+  .options :global(.is-right) {
+    --mark: #16a34a;
+  }
+
+  .options :global(.is-wrong) {
+    --mark: #ea580c;
+  }
+
+  .controls {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .controls button {
+    height: 32px;
+    padding-inline: 16px;
+    border-radius: 6px;
+    font-size: var(--t-sm);
+    font-weight: 500;
+    transition: opacity var(--fade);
+  }
+
+  .controls button:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .next {
+    background: var(--fg);
+    color: var(--bg);
+  }
+
+  .explanation {
+    --mark: #ea580c;
+    padding: 12px 16px;
+    border-left: 2px solid var(--mark);
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--mark) 15%, transparent),
+      transparent 50%
+    );
+  }
+
+  .explanation:global(.is-right) {
+    --mark: #16a34a;
+  }
+
+  h3 {
+    margin-bottom: 4px;
+    font-size: var(--t-xs);
+    font-weight: 800;
+    line-height: var(--l-xs);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .explanation p {
+    color: var(--fg);
+    font-size: var(--t-sm);
+    line-height: var(--l-sm);
+  }
+
+  .quiz :global(code) {
+    padding: 2px 4px;
+    border-radius: 5px;
+    background: color-mix(in oklab, var(--fg) 14%, transparent);
+    font:
+      12px Menlo,
+      monospace;
+  }
+</style>
