@@ -12,6 +12,6 @@ export const onTheme = (listener: Listener) => listeners.push(listener);
 export function toggleTheme() {
   const next: Theme = currentTheme() === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next;
-  localStorage.setItem("theme", next);
+  localStorage.setItem("site-theme", next);
   listeners.forEach((listener) => listener(next));
 }

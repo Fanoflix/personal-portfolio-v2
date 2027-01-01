@@ -50,7 +50,8 @@ const fontFace = `@font-face { font-family: Inter; src: url(${interUrl}) format(
     />
     <style is:inline set:html={fontFace}></style>
     <script is:inline>
-      if (localStorage.getItem("theme") === "light") {
+      localStorage.removeItem("theme");
+      if (localStorage.getItem("site-theme") === "light") {
         document.documentElement.dataset.theme = "light";
       }
     </script>
