@@ -13,8 +13,6 @@ import { type Bit, type Stand, turnAbout } from "./wreck";
 interface Blow {
   blade: Blade;
   bits: Bit[];
-  slope?: number;
-  waits: number;
 }
 
 export interface Scene {
@@ -45,9 +43,6 @@ const SLIPS = [1.4, 5];
 const ROCKS = [1.5, 7];
 const CLOSES = 150;
 const SWIRL = 150;
-const UPRIGHT = 0.1;
-const CLIMBS = 35;
-const RUNS = 7;
 const KNOCKS = 130;
 const KNOCK_TIME = 0.08;
 const REACHES = 1.25;
@@ -73,29 +68,21 @@ const gapTo = (
   return Math.max(0, isLeft ? edge - right : left - edge);
 };
 
-const waitOf = (stand: Stand, { blade, waits }: Blow, { breakGap }: Look) =>
-  waits + (gapTo(stand, blade) / SHOCK_SPEED) * (breakGap / 100);
+const waitOf = (stand: Stand, { blade }: Blow, { breakGap }: Look) =>
+  (gapTo(stand, blade) / SHOCK_SPEED) * (breakGap / 100);
 
 export function bladeFor(
-  { drawing, shift, scale }: Layer,
+  { shift, scale }: Layer,
   ground: Ground,
-  { cut, slant }: Look,
+  { slant }: Look,
 ): Blade {
-  if (cut === "shock") {
-    return { x: drawing!.cut ?? drawing!.middle, slope: UPRIGHT };
-  }
   const slope = Math.tan((slant * Math.PI) / 180);
   return { x: (ground.x + slope * ground.deep - shift) / scale, slope };
 }
 
 export function blowOf({ drawing, ground, look }: Scene): Blow {
   const blade = bladeFor(drawing, ground, look);
-  const bits = drawing.drawing!.wreck(blade);
-  if (look.cut !== "shock") {
-    return { blade, bits, slope: blade.slope, waits: 0 };
-  }
-  const far = drawing.shift + blade.x * drawing.scale - ground.x;
-  return { blade, bits, waits: Math.abs(far) / RUNS + CLIMBS };
+  return { blade, bits: drawing.drawing!.wreck(blade) };
 }
 
 export const smashTime = (blow: Blow, look: Look) =>
@@ -126,10 +113,9 @@ function topple(stand: Stand, since: number, blow: Blow, look: Look) {
       look.breakCut) /
     100;
   const thrown = (PUSH * tipped * look.breakPush) / 100;
-  const knocked =
-    blow.slope && stand.isLeft
-      ? KNOCKS * (1 - Math.exp(-time / KNOCK_TIME))
-      : 0;
+  const knocked = stand.isLeft
+    ? KNOCKS * (1 - Math.exp(-time / KNOCK_TIME))
+    : 0;
   const long = Math.hypot(1, slope);
   const place = turnAbout(pivotOf(stand), way * tipOf(stand, look) * tipped, [
     way * (opened / long + thrown + knocked),
@@ -167,10 +153,10 @@ function fall(layer: Layer, since: number, blow: Blow, look: Look) {
   if (since <= 0) {
     return;
   }
-  layer.seen = 1 - smooth((since - blow.waits) / GLOW_FADES);
+  layer.seen = 1 - smooth(since / GLOW_FADES);
   layer.break(blow.bits, (bit, index) => {
     if (bit.isVoid) {
-      return swallow(bit, since - blow.waits, look);
+      return swallow(bit, since, look);
     }
     const toppled = topple(bit.stand, since, blow, look);
     return (
@@ -182,17 +168,11 @@ function fall(layer: Layer, since: number, blow: Blow, look: Look) {
   });
 }
 
-function streakOf(
-  { drawing }: Scene,
-  { blade, slope, waits }: Blow,
-  since: number,
-) {
+function streakOf({ drawing }: Scene, { blade }: Blow, since: number) {
   const { shift, scale, base } = drawing;
   const { high } = drawing.drawing!;
   const foot: Point = [shift + blade.x * scale, base];
-  return slope === undefined
-    ? slashOf(since - waits + CLIMBS, CLIMBS, foot, blade.slope, high * scale)
-    : slashOf(since, 0, foot, slope, high * scale * REACHES);
+  return slashOf(since, foot, blade.slope, high * scale * REACHES);
 }
 
 export function smash(scene: Scene, blow: Blow, at: number, gap: number) {
@@ -200,7 +180,7 @@ export function smash(scene: Scene, blow: Blow, at: number, gap: number) {
   const { fadeTime, nameBack, runesBack } = look;
   const timed = { ...look, holdTime: runesBack, gleamTime: RUNES_TAKE };
   const since = at - fadeTime;
-  arrive(sword, at, timed, gap, blow.slope);
+  arrive(sword, at, timed, gap, blow.blade.slope);
   fall(drawing, since, blow, look);
   sword.write(clamp((since - nameBack) / NAME_TAKES, 0, 1));
   return streakOf(scene, blow, since);

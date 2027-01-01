@@ -91,12 +91,11 @@ export function burstOf(
 
 export function slashOf(
   since: number,
-  climbs: number,
   [x, y]: Point,
   slope: number,
   high: number,
 ) {
-  const gone = (since - climbs) / SLASH_LASTS;
+  const gone = since / SLASH_LASTS;
   if (since <= 0 || gone >= 1) {
     return "";
   }
@@ -104,9 +103,8 @@ export function slashOf(
     x + high * share * slope + side,
     y - high * share + side * slope,
   ];
-  const faded = Math.max(0, gone);
-  const top = climbs ? clamp(since / climbs, 0, 1) : 1 - faded ** 2;
-  const half = (SLASH_WIDTH * (1 - faded)) / 2;
+  const top = 1 - gone ** 2;
+  const half = (SLASH_WIDTH * (1 - gone)) / 2;
   const count = Math.ceil((high * top) / SLASH_STEP);
   const edge = (way: number) =>
     Array.from({ length: count + 1 }, (_, i) => {

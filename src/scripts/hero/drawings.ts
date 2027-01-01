@@ -115,7 +115,6 @@ export interface Drawing extends Pick<
   sign: Sign | null;
   chain: Chain | null;
   lines: Line[];
-  cut?: number;
   wreck: (blade: Blade) => Bit[];
   shape: string;
   figure: SVGGElement;
@@ -624,7 +623,6 @@ function build(data: DrawingData, name: string, scraps?: Scraps): Drawing {
           )
         : null,
     lines,
-    cut: scraps?.cut,
     wreck,
     shape: bodiesOf(data).join(""),
     figure,

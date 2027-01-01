@@ -15,7 +15,6 @@ export interface Scrap {
 
 export interface Scraps {
   color: string;
-  cut?: number;
   pieces: Scrap[];
 }
 

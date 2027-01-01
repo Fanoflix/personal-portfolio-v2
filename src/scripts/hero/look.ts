@@ -33,7 +33,6 @@ export const LOOK = {
   time: 410,
   hitSpeed: 60,
   hitForce: 243,
-  cut: "slash",
   slant: 31,
   tails: 103,
   breakCut: 115,
