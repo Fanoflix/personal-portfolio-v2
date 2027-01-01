@@ -92,6 +92,14 @@ const PROFILES = [
     backdrop-filter: blur(18px);
   }
 
+  @media (hover: none) {
+    nav.is-solid {
+      background: color-mix(in oklab, var(--bg) 96%, transparent);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+
   .wrap {
     display: flex;
     align-items: center;

@@ -1,4 +1,4 @@
-import { clamp, mix } from "../dom";
+import { clamp, isTouch, mix } from "../dom";
 import { expoOut, smooth } from "../motion";
 import type { Point } from "./drawings";
 import { chance } from "./fray";
@@ -19,7 +19,7 @@ const TRAIL_GAPS = 0.34;
 const TRAIL_SWAY = 2;
 const TRAIL_JITTER = 3.4;
 const QUIVER_CALMS = 0.12;
-const RUBBLE = 22;
+const RUBBLE = isTouch ? 11 : 22;
 const RUBBLE_SEED = 5;
 const GRAVITY = 1500;
 const BURSTS = 0.1;

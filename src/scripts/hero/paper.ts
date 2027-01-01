@@ -43,7 +43,11 @@ void main() {
   color = vec4(clamp(slope * 1.6 + .5, 0., 1.), clamp(high(p) * .72, 0., 1.), 1.);
 }`;
 
-export function paperSheet() {
+let drawn: HTMLCanvasElement | null = null;
+
+export const paperSheet = () => (drawn ??= drawSheet());
+
+function drawSheet() {
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = TILE;
   const painter = Painter.create(canvas, SHEET)!;

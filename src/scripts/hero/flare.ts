@@ -1,10 +1,10 @@
-import { clamp, isCalm } from "../dom";
+import { clamp, isCalm, isTouch } from "../dom";
 import { Painter } from "../gl";
 import { Glide, Loop } from "../motion";
 import { currentTheme } from "../theme";
 import { CURSOR, CursorShadow } from "./cursor";
 import type { Drawing } from "./drawings";
-import { GROUND, groundUniforms } from "./ground";
+import { GROUND, groundUniforms, lowestOf } from "./ground";
 import type { Layer } from "./layer";
 import type { Horizon } from "./line";
 import { channels, leanOf, LOOK, type Look, slope } from "./look";
@@ -227,6 +227,7 @@ const FOG_GATHERS = 9;
 const FOG_STARTS_AT = 0.12;
 const FOG_IS_UP = 3;
 const FOG_CRAWLS = 0.3;
+const STILL_STEP = 11;
 
 interface Drop {
   x: number;
@@ -274,15 +275,18 @@ export class Flare {
   private foggy = 0;
   private thick = new Glide(1, SECONDS);
   private hit = { age: -1, force: 1, isKept: false };
+  private isHeld = false;
+  private holding = 0;
 
   private constructor(
     private painter: Painter,
+    private canvas: HTMLCanvasElement,
     private root: HTMLElement,
     private horizon: () => Horizon,
   ) {
-    this.loop = new Loop(root, (gap) => this.draw(gap));
-    this.shade = new CursorShadow(root, horizon, () => this.loop.wake());
-    if (!isCalm) {
+    this.loop = new Loop(root, (gap) => !isTouch && this.draw(gap));
+    this.shade = new CursorShadow(root, horizon, () => this.wake());
+    if (!isCalm && !isTouch) {
       this.stirWithPointer();
     }
   }
@@ -293,13 +297,13 @@ export class Flare {
     horizon: () => Horizon,
   ) {
     const painter = Painter.create(canvas, FLARE, 1);
-    return painter && new Flare(painter, root, horizon);
+    return painter && new Flare(painter, canvas, root, horizon);
   }
 
   resize() {
     this.painter.resize();
     this.aim();
-    this.draw(0);
+    this.refresh();
   }
 
   from(word: HTMLElement | null, drawing: Drawing) {
@@ -312,7 +316,7 @@ export class Flare {
       this.splash();
     }
     this.aim();
-    this.loop.wake();
+    this.wake();
   }
 
   private hang(name: string, layer: Layer | null) {
@@ -330,7 +334,7 @@ export class Flare {
   dress(look: Look) {
     this.look = look;
     this.shade.aim(look);
-    this.loop.wake();
+    this.wake();
   }
 
   open(share: number) {
@@ -338,11 +342,15 @@ export class Flare {
       this.splash(2.4);
     }
     this.opened = share;
-    this.draw(0);
-    this.loop.wake();
+    this.refresh();
+    this.wake();
   }
 
   fog(isThere: boolean) {
+    if (isTouch) {
+      this.lift();
+      return;
+    }
     if (isThere && this.isFoggy) {
       return;
     }
@@ -350,15 +358,57 @@ export class Flare {
     this.hit.age = -1;
     this.mist = isThere && isCalm ? Infinity : 0;
     this.foggy = 0;
-    this.draw(0);
-    this.loop.wake();
+    this.refresh();
+    this.wake();
   }
 
   queue() {
     this.loop.queue();
   }
 
+  hold() {
+    if (!isTouch) {
+      return;
+    }
+    cancelAnimationFrame(this.holding);
+    this.holding = requestAnimationFrame(() => {
+      this.aim();
+      const { power, under, thick, places } = this;
+      [power, under, thick, ...places].forEach((glide) =>
+        glide.jump(glide.goal),
+      );
+      this.isFoggy = this.isHeld = true;
+      this.mist = Infinity;
+      this.age += STILL_STEP;
+      this.draw(0);
+      this.canvas.style.opacity = "1";
+    });
+  }
+
+  private lift() {
+    cancelAnimationFrame(this.holding);
+    this.isHeld = false;
+    this.canvas.style.opacity = "0";
+  }
+
+  private wake() {
+    if (!isTouch) {
+      this.loop.wake();
+    } else if (this.isHeld) {
+      this.hold();
+    }
+  }
+
+  private refresh() {
+    if (!isTouch) {
+      this.draw(0);
+    }
+  }
+
   strike(force: number) {
+    if (isTouch) {
+      return;
+    }
     const isKept = this.isFoggy;
     if (isCalm || currentTheme() === "light") {
       this.fog(true);
@@ -381,11 +431,11 @@ export class Flare {
   }
 
   private drop(x: number, y: number, force: number) {
-    if (isCalm) {
+    if (isCalm || isTouch) {
       return;
     }
     this.drops = [...this.drops.slice(1 - DROPS), { x, y, age: 0, force }];
-    this.loop.wake();
+    this.wake();
   }
 
   private stirWithPointer() {
@@ -531,7 +581,8 @@ export class Flare {
     );
     const { base, middle, reach, now, past, ground } = this.horizon();
     this.hang("mask", now);
-    this.painter.draw({
+    const isDeep = look.water > 0 || this.under.value > 0;
+    const uniforms = {
       time: this.age + 20,
       source: [from, to],
       target: [left, right],
@@ -569,7 +620,8 @@ export class Flare {
         const drop = this.drops[i];
         return drop ? [drop.x, drop.y, drop.age, drop.force] : [0, 0, 0, 0];
       }).flat(),
-    });
+    };
+    this.painter.draw(uniforms, isDeep ? undefined : lowestOf(ground, base));
     const isBusy = isGliding || isShading || this.drops.length > 0;
     return isBusy || (!isCalm && this.power.goal > 0);
   }

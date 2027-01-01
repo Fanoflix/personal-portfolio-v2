@@ -1,6 +1,5 @@
 import { mix } from "../dom";
 import { chance } from "./fray";
-import { cornersOf, type Ground, groundAt } from "./ground";
 
 export const RIDGE_STEP = 4;
 export const RIDGE_COUNT = 1024;
@@ -48,10 +47,19 @@ interface Ridge {
   half: number;
   bold: number;
   jag: number;
-  ground: Ground;
+  corners: number[];
+  heightAt: (x: number) => number;
 }
 
-export function ridgePath({ middle, base, half, bold, jag, ground }: Ridge) {
+export function ridgePath({
+  middle,
+  base,
+  half,
+  bold,
+  jag,
+  corners,
+  heightAt,
+}: Ridge) {
   const high = base + EDGE - bold;
   const low = base + EDGE;
   const size = (1 + bold * 0.35) * jag;
@@ -61,10 +69,9 @@ export function ridgePath({ middle, base, half, bold, jag, ground }: Ridge) {
     const aside = (chance(at + 0.4) - 0.5) * RIDGE_STEP * 0.9 * jag;
     return { at, across: middle + (i - count) * RIDGE_STEP + aside };
   });
-  const corners = cornersOf(ground).flat();
   if (corners.length) {
     spots.push(
-      ...corners.map(([across]) => ({
+      ...corners.map((across) => ({
         at: wrap(Math.round((across - middle) / RIDGE_STEP) + RIDGE_COUNT / 2),
         across,
       })),
@@ -75,8 +82,8 @@ export function ridgePath({ middle, base, half, bold, jag, ground }: Ridge) {
   const under: string[] = [];
   for (const { at, across } of spots) {
     const x = across.toFixed(1);
-    const dip = groundAt(across, ground);
-    const tilt = groundAt(across + 1, ground) - groundAt(across - 1, ground);
+    const dip = heightAt(across);
+    const tilt = heightAt(across + 1) - heightAt(across - 1);
     const thick = Math.min(MOST_THICK, Math.hypot(1, tilt / 2));
     const up = top[at] * (top[at] > 0 ? 1.5 : 1.3) + burr(at, 0.2) * 1.8;
     const down = bottom[at] * (bottom[at] > 0 ? 1 : 1.8) + burr(at, 0.8) * 1.4;

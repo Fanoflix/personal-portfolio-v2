@@ -98,6 +98,11 @@ export const groundUniforms = ({
   swell: [swell * force, foot, hard],
 });
 
+const SPARE = 4;
+
+export const lowestOf = ({ deep, swell, force }: Ground, base: number) =>
+  base + deep + swell * force + SPARE;
+
 export const isFlat = ({ share, since }: Ground) => !share && since < 0;
 
 function brokenAt(near: number, points: Point[]) {
@@ -146,6 +151,34 @@ export function cornersOf(ground: Ground): Point[][] {
 }
 
 const MISSING = 0.36;
+const LONGEST = 17;
+
+export function hairsAt(
+  points: Point[],
+  size: number,
+  width: number,
+  salt = 0,
+) {
+  const loose = (from: Point, to: Point, seed: number) =>
+    chance(seed) < MISSING
+      ? ""
+      : hair(
+          [from, to],
+          size * (3 + chance(seed + 0.3) ** 1.3 * LONGEST),
+          width,
+          seed,
+        );
+  return points
+    .slice(1, -1)
+    .map((corner, i) => {
+      const seed = salt + i * 3;
+      return (
+        loose(points[i], corner, seed + 1) +
+        loose(points[i + 2], corner, seed + 2)
+      );
+    })
+    .join("");
+}
 
 export function looseEnds(
   ground: Ground,
@@ -158,27 +191,14 @@ export function looseEnds(
     return "";
   }
   return cornersOf(ground)
-    .flatMap((corners, side) => {
-      const points = corners.map(([x, y]): Point => [x, base + y]);
-      const loose = (from: Point, to: Point, seed: number, most: number) =>
-        chance(seed) < MISSING
-          ? ""
-          : hair(
-              [from, to],
-              size * (3 + chance(seed + 0.3) ** 1.3 * most),
-              width,
-              seed,
-            );
-      return points.slice(1, -1).map((corner, i) => {
-        const seed = side * 40 + i * 3;
-        const before = points[i];
-        const after = points[i + 2];
-        return (
-          loose(before, corner, seed + 1, 17) +
-          loose(after, corner, seed + 2, 17)
-        );
-      });
-    })
+    .map((corners, side) =>
+      hairsAt(
+        corners.map(([x, y]) => [x, base + y]),
+        size,
+        width,
+        side * 40,
+      ),
+    )
     .join("");
 }
 
